@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Alerts</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar" style="background: #2d3748;">
+        <div class="nav-brand">🛡️ Owner Console</div>
+        <div class="nav-menu">
+            <a href="/owner/dashboard">Dashboard</a>
+            <a href="/owner/alerts" class="active">Alerts</a>
+            <a href="/owner/users">Users</a>
+            <a href="/owner/audit">Audit Log</a>
+            <a href="/owner/custody">Custody</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>Security Alerts</h1>
+        <p class="subtitle">Review and respond to suspicious activity</p>
+        
+        {% if alerts %}
+            {% for alert in alerts %}
+            <div class="alert-card severity-{{ alert.severity }}">
+                <div class="alert-header">
+                    <span class="alert-badge">{{ alert.severity }}</span>
+                    <span class="alert-category">{{ alert.category }}</span>
+                    <span class="alert-time">{{ alert.ts }}</span>
+                </div>
+                <div class="alert-detail">{{ alert.detail }}</div>
+                <div class="alert-snippet">
+                    <strong>Prompt snippet:</strong>
+                    <pre>{{ alert.prompt_snippet }}</pre>
+                </div>
+                <div class="alert-actions">
+                    <button onclick="reviewAlert({{ alert.id }})" class="btn-small">Mark Reviewed</button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>No unreviewed alerts. System is operating normally.</p>
+        {% endif %}
+    </div>
+    
+    <style>
+        .alert-card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; border-left: 4px solid #cbd5e0; }
+        .alert-card.severity-low { border-left-color: #48bb78; }
+        .alert-card.severity-medium { border-left-color: #ed8936; }
+        .alert-card.severity-high { border-left-color: #f56565; }
+        .alert-card.severity-critical { border-left-color: #c53030; background: #fff5f5; }
+        .alert-header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+        .alert-badge { padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; background: #edf2f7; color: #2d3748; }
+        .alert-category { color: #718096; font-size: 14px; }
+        .alert-time { color: #a0aec0; font-size: 14px; margin-left: auto; }
+        .alert-detail { margin-bottom: 12px; color: #2d3748; }
+        .alert-snippet { background: #f7fafc; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+        .alert-snippet pre { margin: 8px 0 0 0; font-size: 14px; white-space: pre-wrap; }
+        .alert-actions { display: flex; gap: 8px; }
+        .btn-small { padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-small:hover { background: #5a67d8; }
+    </style>
+    
+    <script>
+        async function reviewAlert(id) {
+            await fetch(`/owner/alerts/${id}/review`, {method: 'POST'});
+            location.reload();
+        }
+    </script>
+</body>
+</html>

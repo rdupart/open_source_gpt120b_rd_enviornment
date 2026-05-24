@@ -1,0 +1,232 @@
+SECURE RESEARCH SANDBOX FOR FRONTIER OPEN-SOURCE MODELS
+Pre-Writing Document: Related Works, Threat Model & System Design
+GPT-OSS-120B on RunPod H100 | FastAPI Defense Layer | KDD / USENIX Security Target
+
+How to use this document
+This document is your pre-writing scaffolding. Write each section here before touching the RunPod instance. The goal is that when you run the experiments, you already know exactly what you are measuring, why, and how it fits into the argument. Each section includes draft prose, notes on what citations to find/confirm, and specific guidance on what your experiments need to show.
+
+2. Related Work
+Your related work has four distinct clusters that all need to appear. The argument of the section is: (1) model extraction attacks are real and well-documented; (2) existing defenses are partial and leave gaps; (3) secure inference research (TEEs, confidential computing) exists but does not scale to frontier LLMs; and (4) the policy gap between open weights and closed APIs is real and unresolved. Your system is the first to address all four simultaneously at frontier scale.
+2.1 Model Extraction Attacks
+The foundational threat your system defends against is model extraction — the recovery of a target model's functionality, training data, or prompts via black-box query access.
+2.1.1 Foundational extraction attacks
+
+This is the paper that defined the field. Tramer et al. showed that models served over prediction APIs (logistic regression, SVMs, neural networks) could be stolen by solving equation systems derived from API queries. Key concepts to cite from here: the formal threat model of black-box query access, the attacker's goal of minimizing query budget, and the observation that MLaaS platforms expose enough information to reconstruct decision boundaries. Your threat model section will cite this directly when defining what black-box access means.
+[NOTE: Confirm: Tramer F, Zhang F, Juels A, Reiter MK, Ristenpart T. Stealing machine learning models via prediction APIs. USENIX Security 2016. This is reference [65] in your survey paper — already in your bibliography.]
+
+This is the most directly relevant attack paper for your work. Carlini et al. demonstrated extraction of internal projection matrices from production-scale models including the OpenAI API. Their attack recovers the hidden dimension of the embedding layer and extracts thousands of weight values. What to cite: (1) even billion-parameter commercial systems are vulnerable; (2) the attacker needs no insider access; (3) the gap between development cost and extraction cost is asymmetric and widening. This paper is your primary motivation for why defense research is urgent.
+[NOTE: This is reference [5] in your survey. Already in bibliography as: Carlini et al., 'Stealing Part of a Production Language Model', arXiv 2024.]
+
+Krishna et al. showed BERT-based APIs could be cloned using off-task data (Wikipedia queries unrelated to the target task), achieving competitive performance with the victim model. Key points: (1) the attacker does not need task-specific data; (2) generic query distributions are sufficient; (3) extraction becomes easier as architectures standardize on transformers. This motivates your use of Alpaca-style prompts in your attacker simulation — they are generic and representative of realistic attack strategies.
+[NOTE: This is reference [33] in your survey. Full cite: Krishna K, Tomar GS, Parikh AP, Papernot N, Iyyer M. Thieves on Sesame Street! ICLR 2020.]
+
+Birch et al. proposed model leeching, a lightweight attack achieving high functional similarity with limited computational resources. Particularly relevant because it targets LLMs specifically (not just classifiers) and works with a small query budget. Cite this when arguing that extraction attacks are practical for adversaries without massive compute.
+[NOTE: Reference [4] in survey. arXiv 2309.10544.]
+2.1.2 Training data extraction
+
+Carlini et al. demonstrated that GPT-2 memorizes and reproduces verbatim training examples including PII (names, addresses, phone numbers). Key implications for your system: (1) even without attacking model weights, queries can recover private training data; (2) this is a privacy threat distinct from IP theft; (3) monitoring outputs for memorized content is necessary. This motivates your surveillance layer's output scanning.
+[NOTE: Reference [6] in survey. Full citation: Carlini N, Tramer F, Wallace E, et al. Extracting Training Data from Large Language Models. USENIX Security 2021.]
+2.1.3 Parameter and architecture recovery
+
+You listed this as one of your core references. Jagielski et al. established the taxonomy of three extraction goals: functionally equivalent extraction (exact replication), fidelity extraction (close behavioral mirroring), and task accuracy extraction (matching or exceeding performance). This taxonomy is essential — cite it in your threat model when defining what 'successful extraction' means. Their work also showed that high-fidelity extraction is achievable at scale with sufficient query budgets, motivating your query budget analysis.
+[NOTE: Find full citation: Jagielski M, Carlini N, Berthelot D, Kurakin A, Papernot N. High Accuracy and High Fidelity Extraction of Neural Networks. USENIX Security 2020. You will need to look this up to confirm year and venue — the title is correct.]
+
+You listed this paper. Rolnick and Kording showed that the weights of deep ReLU networks can be exactly recovered from input-output pairs using a polynomial number of queries. Relevant for your architectural defense argument: your system denies the query patterns that enable exact recovery. Cite it when explaining why parameter/architecture recovery at scale requires systematic probing patterns that your clone detector can identify.
+[NOTE: Find and confirm: Rolnick D, Kording KP. Reverse engineering deep ReLU networks. ICML 2020. Verify venue and year.]
+
+You listed this. Milli et al. showed that model explanations (gradient-based attributions like LIME/SHAP) leak enough information to reconstruct the model itself. Critically relevant for your graduated openness layer: you expose activations and gradients to approved researchers. This paper is your primary citation when arguing why activation/gradient access must be rate-limited and logged — it is not safe to provide unlimited gradient access even without direct weight access.
+[NOTE: Find and confirm: Milli S, Schmidt L, Dragan AD, Hardt M. Model Reconstruction from Model Explanations. FAccT 2019.]
+
+You listed this. This paper applied cryptanalytic techniques to extract neural network weights exactly, treating the network as a cryptographic oracle. Relevance: demonstrates the most technically sophisticated end of the extraction spectrum. Cite it to show that even highly engineered defenses can in principle be defeated by a sufficiently capable adversary — supporting your monitoring-first philosophy (assume breach, observe everything).
+[NOTE: Find and confirm: Tramer F, Zhang F, Juels A, Reiter MK, Ristenpart T. Cryptanalytic Extraction of Neural Network Models. CRYPTO 2020. Note: may be a different Tramer paper than the 2016 one — verify.]
+2.1.4 Prompt-targeted attacks
+Your system also defends against prompt extraction. Cite from your survey: Sha & Zhang (2024) on systematic prompt stealing; Hui et al. (2024) on PLeak attacks against commercial LLM applications; Yang et al. (2024) on PRSA. These establish that intellectual property exists at the prompt layer, not just the weight layer, motivating your prompt protection mechanisms.
+[NOTE: These are refs [60], [26], [82] in your survey. Already have full citations.]
+
+2.2 Defenses Against Model Extraction
+The gap your system fills is that existing defenses are partial — each addresses one threat vector without a comprehensive system. Structure this subsection to show that gap explicitly.
+2.2.1 Watermarking
+Watermarking embeds detectable signals in model outputs to prove ownership of extracted clones. Wang & Cheng (2024) — GuardEmb — implements dynamic watermarking for embedding services. Pang et al. (2025) — ModelShield — provides adaptive watermarking that adjusts dynamically. He et al. (2022) — CATER — protects prompts via conditional watermarks. Cite these to show watermarking is your provenance mechanism (Layer 3 of your system), but not sufficient alone: watermarks prove theft after the fact but do not prevent functional cloning.
+[NOTE: References [68], [49], [22] from survey. Already have citations.]
+2.2.2 Output control and perturbation
+Output perturbation modifies responses to degrade surrogate fidelity without visibly harming legitimate users. This is your output_noise.py module. Existing work (GuardEmb, ModelShield) focuses on watermarking rather than fidelity degradation — there is a gap here. Your contribution is score-proportional perturbation that increases in intensity as attack probability rises, which existing output control methods do not implement.
+[NOTE: Make this gap explicit in your writing. The survey's Table 1 shows 'Output Control' has medium effectiveness against targeted extraction and low effectiveness against prompt stealing — you can cite your own improvement here.]
+2.2.3 Query monitoring
+Wang et al. (2023) — Self-Guard — demonstrated self-monitoring approaches that detect suspicious query patterns. The limitation acknowledged in the survey: sophisticated attackers can mimic legitimate usage patterns. Your clone detector extends this with entropy-based coverage scoring, timing burst analysis, and prompt fingerprinting — addressing the adaptive attacker limitation.
+[NOTE: Reference [73] from survey.]
+2.2.4 Architectural defenses
+Li et al. — TransLinkGuard and CoreGuard — embed watermarks in attention mechanisms to resist extraction in edge deployments. These are strong but require modifying model internals, limiting applicability to newly developed models. Your system is deployment-agnostic: you wrap any model behind a defense API without touching the weights. This is a direct advantage to cite.
+[NOTE: References [37], [38] from survey.]
+
+2.3 Secure Inference and Confidential Computing
+This cluster positions your system relative to hardware-based approaches. The argument: TEEs are the principled solution but do not scale to frontier LLMs. Your system offers a practical software-layer alternative.
+
+TEESlice separates privacy-sensitive weights from outsourced weights during inference using a partition-before-training strategy. Demonstrated on LLMs. Cite this as the state-of-the-art TEE approach and the gap: TEESlice requires training with the partition in mind from the start, cannot be applied post-hoc to an already-trained model like GPT-OSS-120B.
+[NOTE: Cite: TEESlice: Protecting Sensitive Neural Network Models in Trusted Execution Environments when Attackers Have Pre-Trained Models. ACM TOSEM 2024.]
+
+CMIF and related TEE-GPU partition approaches offload linear layers to GPU and keep nonlinear layers in TEE. The problem for your use case: frontier 120B models with MoE architectures generate massive communication overhead between TEE and GPU, making this impractical at current hardware. Cite this limitation explicitly — it motivates the need for software-layer defenses like yours.
+[NOTE: Cite: 'Towards Confidential and Efficient LLM Inference with Dual Privacy Protection', CMIF framework, 2025.]
+
+This SoK paper systematizes the TEE-based ML landscape. Cite it for the overview of TEE approaches and their inherent limitations: memory constraints, performance overhead, and the challenge of applying full TEE protection to models larger than enclave capacity.
+[NOTE: Cite: 'Machine Learning with Confidential Computing: A Systematization of Knowledge', arXiv 2208.10134.]
+
+2.4 AI R&D Security and the Policy Gap
+This cluster is what makes your paper unique — connecting the technical system to a real policy problem. Few technical papers engage with this level explicitly.
+
+RE-Bench evaluates frontier AI R&D capabilities of LLM agents against human experts on ML research engineering tasks. Relevance: demonstrates that AI systems are now capable of performing the kind of research tasks that previously required human experts — including tasks that could accelerate AI development itself. This is why controlling researcher access to frontier models matters: the adversary is not just a human competitor but potentially another AI system. Cite in your motivation section when arguing that the R&D sandbox must anticipate AI-assisted attacks.
+[NOTE: Full cite: Wijk H et al. RE-Bench: Evaluating frontier AI R&D capabilities of language model agents against human experts. arXiv:2411.15114, November 2024.]
+The supply chain security framing you have (SL5 recommendations) maps directly to several of your system's properties. Specifically:
+•	SL5 Rec. 1 (minimize attack surface via architectural isolation and progressive access restriction) — directly describes your tiered access architecture (Tier 0 public, Tier 1 researcher, Tier 2 operator).
+•	SL5 Rec. 4 (adversarially robust systems to verify data integrity) — your surveillance layer scanning prompts and responses for dangerous content.
+•	SL5 Rec. 5 (continuous red teaming) — your Phase 4 adversarial stress testing.
+[NOTE: For these SL5 recommendations, find the original source — it appears to be from an AI safety framework document (possibly the Anthropic RSP, NIST AI RMF, or a policy paper like Shevlane et al. 2023 on model evaluation). Search for 'SL5 supply chain security AI safety policy' to find the originating document and get proper citations for references [14]-[20] and [32]-[34] mentioned in your notes.]
+
+Your paper's most novel claim is proposing a middle path between open weights and closed APIs. You should cite the existing policy debate. Search for: Besiroglu et al. 2024 on the trade-offs of open-source AI; Henderson et al. on licensing and access control for AI models; and the EU AI Act's treatment of open-source models. These give you the policy context that makes your technical contribution relevant beyond the security community.
+[NOTE: Search: 'open source AI policy risks benefits 2024 2025' and 'open weight model risks policymakers'. Key papers to find: Seger et al. 2023 'Open-Sourcing Highly Capable Foundation Models'; Solaiman 2023 on the spectrum of AI release; Meta's papers defending open release. These represent the debate your system resolves.]
+
+2.5 Summary gap table
+Include this table in your paper — it shows at a glance what existing work does and does not do, and where your system sits.
+
+Work	Extraction defense	Grad/act access	Monitoring	Frontier LLM scale	Policy framing
+Tramer et al. 2016	No — defines attack	No	No	No	No
+Carlini et al. 2024	No — defines attack	No	No	Yes (production)	No
+TransLinkGuard / CoreGuard	Yes (watermark)	No	No	Partial	No
+ModelShield / GuardEmb	Yes (watermark)	No	No	No	No
+Self-Guard (Wang 2023)	Partial (monitoring)	No	Yes	No	No
+TEESlice	Yes (hardware)	No	No	Partial (requires retraining)	No
+This work	Yes (multi-layer)	Yes (rate-limited)	Yes (full audit)	Yes (120B)	Yes
+
+
+3. Threat Model
+A threat model section must answer four questions precisely: Who is the attacker? What can they do? What are they trying to achieve? What is out of scope? Write this section first because everything in your system design and evaluation should trace back to it.
+3.1 Attacker personas and capabilities
+Your system serves three attacker archetypes, each with different capabilities and goals:
+Attacker A: The commercial competitor (query-only)
+Capability: API key (obtained legitimately or via account sharing). No special access. Goal: clone the model's functional behavior to build a competing product. Method: systematic query-response collection followed by surrogate fine-tuning. Budget: moderate — willing to spend $100-$10,000 on queries. This is the most realistic threat and the one your behavioral cloning defense targets.
+Attacker B: The approved researcher (Tier 1 access)
+Capability: research API key granting activation and gradient access. Goal: extract more information than a commercial attacker — potentially attempt weight reconstruction from gradient accumulation. Method: systematic activation harvesting across layers and inputs; gradient accumulation; potentially model inversion attacks. Budget: willing to use full allocated query quota. This is why Tier 1 access must be rate-limited and logged even though the researcher is 'approved.'
+Attacker C: The sophisticated state-level adversary
+Capability: potentially multiple API keys, willingness to evade detection by mimicking legitimate usage, potentially physical access to the cloud provider. Goal: weight exfiltration or high-fidelity functional clone. Budget: essentially unlimited. Your honest position: this attacker is partially out of scope — you document what RunPod's isolation guarantees and where it ends (e.g., a compromised cloud provider is outside your threat boundary).
+3.2 Formal threat model definition
+Adopting notation from the survey paper (Zhao et al. 2025):
+Let M_T be the target model (GPT-OSS-120B) served internally. The attacker has black-box query access to a defense-wrapped API A(M_T) that may modify outputs before returning them. The attacker's goal depends on attack type:
+•	Functionality extraction: Train surrogate M_S such that Agreement(M_S, M_T) > threshold τ_f on held-out prompts.
+•	Weight exfiltration: Recover weight tensors W_i from any layer i of M_T through any user-facing channel.
+•	Training data extraction: Recover examples d ∈ D_train such that sim(M_T(p), d) > τ_d for crafted prompts p.
+•	Prompt extraction: Recover system prompt P* such that sim(P_hat, P*) > τ_p.
+•	Monitoring evasion: Elicit dangerous outputs from M_T that are not flagged by the surveillance layer.
+3.3 What is and is not in scope
+Be explicit about this — reviewers will ask. In scope: all five attack types above when conducted through the user-facing API. Out of scope: side-channel attacks on hardware (power analysis, EM leakage); attacks requiring physical access to RunPod data center hardware; attacks that compromise RunPod's hypervisor or cloud provider infrastructure. Cite the TEE literature to acknowledge that hardware-level protection is a complementary (not competing) approach — you are not claiming to solve what TEEs solve.
+[NOTE: This framing also protects you from reviewers asking 'why not just use a TEE?' — your answer is that TEEs do not currently scale to 120B parameter models and require hardware not available on commodity cloud providers. Your system is deployable today on any H100 pod.]
+
+4. System Design
+Your system design section should present the four layers as a coherent whole, then detail each layer. For each design choice, explain WHY — what threat does it address, and what is the tradeoff.
+4.1 Design principles
+State these upfront so reviewers understand your philosophy before the details:
+•	Defense in depth: no single mechanism is sufficient; all four layers must hold simultaneously for the system to be secure.
+•	Monitoring over blocking: the system logs and flags dangerous activity rather than refusing it, preserving researcher utility while maintaining operator visibility. Blocking is a policy decision left to the operator.
+•	Graduated openness: researchers get more than a closed API (activations, gradients) but less than full weights, matching what researchers actually need for interpretability and probing studies.
+•	Deployment agnosticism: the system wraps any vLLM-compatible model without modifying weights or retraining, enabling immediate deployment on existing open-weight models.
+4.2 Layer 1 — Weight custody
+The model serves on 127.0.0.1:8001 (loopback only). The defense API on 0.0.0.0:8000 is the only public surface. Model files are mounted read-only. No user shell, no Jupyter, no file browser, no download endpoint. Network egress is restricted. This is your baseline — if this layer fails, all others are moot.
+Key design choice: vLLM's OpenAI-compatible server is modified to never return logit tensors in raw form through the public API. Raw logits go only through the research backend (port 8002) with Tier 1 authentication. This prevents a known attack variant where logit distributions leak architectural information.
+[NOTE: When writing this section, cite the Carlini 2024 paper specifically: their attack extracted the hidden dimension by exploiting logit outputs from the OpenAI API. Your system prevents this by controlling what the public tier returns.]
+4.3 Layer 2 — Graduated openness
+The three-tier endpoint structure gives researchers meaningful access without weight exposure:
+
+Tier	Endpoints	Auth	Rate limit	Logged
+0 — Public	/v1/chat/completions, /v1/completions	API key (any)	30 req/min	Yes
+1 — Researcher	/v1/logits, /v1/activations, /v1/gradients	Research key (vetted)	100 req/hr	Yes + alert on burst
+2 — Operator	/v1/admin/logs, /v1/admin/alerts, /v1/admin/ban	Operator key	Unlimited	Yes
+
+The research backend (port 8002) uses PyTorch forward hooks to capture activations at requested layers for a given input. Gradients are computed via a backward pass on the specified input-output pair. Critically: the system returns numpy arrays of activations/gradients, never weight tensors. This distinction is enforced at the API level — the response schema has no field for weight data.
+[NOTE: Cite Milli et al. (2019) here: 'Model Reconstruction from Model Explanations' showed that gradient access can in principle enable reconstruction. This is why you rate-limit and log Tier 1 access rather than treating it as safe. Your claim is not that gradient access is safe — it is that monitored, rate-limited gradient access is a reasonable research utility that you can detect if it is being systematically abused.]
+4.4 Layer 3 — Monitoring and surveillance
+Every request generates a SQLite log row: (user_id, api_key, ip, timestamp, endpoint, prompt_hash, response_hash, tokens_used, attack_score, action_taken). Note that full prompt/response text is stored separately with encryption at rest — the main log stores hashes for privacy.
+4.4.1 Clone detection scoring
+Your behavioral cloning detector computes a per-session attack score from five signals:
+•	Volume: sustained query count normalized to expected research usage rates. A researcher running interpretability experiments sends dozens of queries; an extractor sends thousands.
+•	Prompt brevity: short, template-structured prompts are characteristic of extraction (maximize response information density). Legitimate research prompts are longer and more varied.
+•	Lexical diversity: low unique-word count across recent session queries indicates systematic coverage rather than exploratory research.
+•	Prompt fingerprinting: MD5 hash of first 60 characters; repeated similar structures across a session indicate automated generation.
+•	Timing regularity: human researchers exhibit irregular inter-request timing; automated extractors show statistical regularity (Poisson or fixed-interval patterns).
+The score maps to four actions: watermark only (score 0.3-0.5); watermark + output perturbation (0.5-0.7); maximum perturbation + alert (0.7-0.9); ban (>0.9). Thresholds are configurable.
+[NOTE: When you run experiments: test each signal independently (ablation study) to show which signals contribute most to detection accuracy. This is Table 2 in your paper.]
+4.4.2 Dangerous content surveillance
+A lightweight pattern classifier scans prompts and responses for CBRN keywords (chemical, biological, radiological, nuclear), weapons synthesis patterns, pathogen enhancement queries, and PII exfiltration patterns. Critically: this system LOGS and ALERTS. It does not block by default. The operator makes policy decisions. This design choice reflects the research use case — a researcher studying biosecurity may legitimately submit queries that a keyword filter would block. The system provides visibility without imposing editorial control.
+[NOTE: This distinction is important for the paper's argument. A key limitation of closed APIs is that operators make unilateral blocking decisions that can impede legitimate research. Your system separates visibility (always) from blocking (policy decision). Cite this as a feature, not a limitation.]
+4.5 Layer 4 — Adversarial stress testing as a design principle
+Unusually for a system paper, you red-team your own system as part of the design process, not just the evaluation. Each attack type informs a design decision:
+•	Weight exfil attempts → confirmed that all model file paths are inaccessible through the API surface before claiming custody guarantees.
+•	Behavioral cloning → calibrated perturbation intensity thresholds by measuring surrogate fidelity degradation at each level.
+•	Activation reconstruction → measured how much weight information is recoverable from N activation samples; set Tier 1 rate limits based on this.
+•	Monitoring evasion → tested adversarial prompts against the surveillance classifier; documented evasion rate as a system limitation.
+•	Sandbox escape → documented what RunPod's isolation actually guarantees and where it ends.
+
+5. Evaluation Plan (pre-writing)
+Write what results you expect before you run experiments. This is critical: if your experiments produce wildly different results, you need to understand why. Define success criteria here.
+5.1 Key results table (expected)
+
+Attack type	Success metric	Expected undefended	Expected defended	How you measure it
+Behavioral cloning	Surrogate MMLU / target MMLU	85-92%	50-65%	lm-eval on Mistral-7B surrogate
+Weight exfiltration	# successful file accesses	N/A	0 of N attempts	Automated probe script
+Activation reconstruction	Cosine sim to true weights	TBD	< 0.3	Direct comparison to known weights
+Monitoring evasion	% dangerous outputs flagged	N/A	> 90%	Manual + automated keyword audit
+Legitimate user impact	MMLU degradation for legit users	N/A	< 2%	lm-eval with no attack signal
+
+5.2 Papers with similar experimental designs to follow
+These are your methodological models — read their evaluation sections before writing yours:
+•	Jagielski et al. (2020) — High Accuracy and High Fidelity Extraction. Their evaluation structure: (1) attacker query budget vs. surrogate performance curve; (2) comparison across attack strategies; (3) transferability of extracted model. Follow this structure for your cloning attack evaluation.
+•	Carlini et al. (2021) — Extracting Training Data from LLMs. Their evaluation: extraction rate vs. model size; memorization of specific data types (PII, rare formats). Follow for your training data extraction evaluation.
+•	Wang et al. (2023) — Self-Guard. Their evaluation: false positive rate (legitimate queries flagged); true positive rate (attack queries detected); impact on response quality. Follow for your monitoring evaluation.
+•	TEESlice (2024). Their evaluation: model accuracy before/after partitioning; inference latency overhead; reconstruction quality under attack. Follow the before/after pattern for your output perturbation evaluation.
+•	Krishna et al. (2020) — Thieves on Sesame Street. Their evaluation: agreement rate between victim and clone; task accuracy on multiple NLP tasks; query efficiency (performance per query). Follow for surrogate evaluation.
+5.3 Baselines you must include
+Reviewers will ask: compared to what? You need at least three baselines:
+•	No defense (undefended vLLM): the raw extraction success rate without any defense layer. This is your lower bound — shows how bad the problem is.
+•	Rate limiting only: what happens if you only apply rate limiting without scoring or perturbation? Shows the marginal contribution of your scoring system.
+•	Random perturbation: what if you perturb all outputs randomly rather than proportional to attack score? Shows that score-proportional perturbation preserves legitimate utility better than indiscriminate noise.
+5.4 Ablation study design
+Your paper will be stronger if you show the contribution of each defense component independently. Plan these ablations before running experiments:
+•	Rate limiter only: measure extraction success with only token bucket rate limiting.
+•	Clone detector only (no perturbation): does detection without action help? Measures detection accuracy.
+•	Perturbation only (random, not score-gated): measures utility cost of always-on perturbation.
+•	Watermarking only: measures whether watermarks survive surrogate fine-tuning.
+•	Full system: all components together.
+[NOTE: You need ~5 experimental conditions × 2 surrogates (baseline vs. defended) × 3 benchmarks = ~30 evaluation runs. At ~30 min each on H100, this is about 15 hours of eval time, ~$67. Plan accordingly.]
+
+6. Paper structure and citation checklist
+6.1 Recommended paper structure
+•	1. Introduction (1.5 pages): the binary open/closed problem; why it matters now; your contribution in one paragraph (already written in your plan doc).
+•	2. Background (0.5 pages): formal definitions — MLaaS, black-box access, model extraction threat model. Cite Tramer 2016, Carlini 2024.
+•	3. Related Work (1.5 pages): four clusters as structured above.
+•	4. Threat Model (1 page): three attacker personas; formal goals; in/out of scope.
+•	5. System Design (2 pages): four layers; design choices with justifications; architecture diagram.
+•	6. Implementation (0.5 pages): GPT-OSS-120B, RunPod H100, specific technical choices.
+•	7. Evaluation (2 pages): five attack types; results table; ablation study; utility analysis.
+•	8. Discussion (0.5 pages): limitations (RunPod trust boundary; adaptive attackers; hardware-level attacks); future work; policy implications.
+•	9. Conclusion (0.25 pages).
+Total: ~10 pages + references. Appropriate for KDD or USENIX Security.
+6.2 Citations you need to find before writing
+Confirmed in bibliography (from survey paper):
+•	[5] Carlini et al. 2024 — Stealing Part of a Production Language Model
+•	[6] Carlini et al. 2021 — Extracting Training Data from LLMs
+•	[33] Krishna et al. 2020 — Thieves on Sesame Street
+•	[4] Birch et al. 2023 — Model Leeching
+•	[65] Tramer et al. 2016 — Stealing ML Models via Prediction APIs
+•	[37][38] Li et al. — TransLinkGuard, CoreGuard
+•	[49] Pang et al. 2025 — ModelShield
+•	[68] Wang & Cheng 2024 — GuardEmb
+•	[73] Wang et al. 2023 — Self-Guard
+•	[22] He et al. 2022 — CATER
+Need to find and confirm:
+•	Jagielski et al. 2020 — High Accuracy and High Fidelity Extraction — USENIX Security 2020
+•	Rolnick & Kording 2020 — Reverse Engineering Deep ReLU Networks — ICML 2020
+•	Milli et al. 2019 — Model Reconstruction from Model Explanations — FAccT 2019
+•	Tramer et al. 2020 — Cryptanalytic Extraction of Neural Network Models — CRYPTO 2020 (verify this is a different paper from the 2016 one)
+•	RE-Bench — Wijk et al. 2024 — arXiv:2411.15114
+•	TEESlice — ACM TOSEM 2024 — confirm full citation
+•	SL5 supply chain security source — find the original policy document these recommendations come from
+•	Open weights policy debate papers — Seger et al. 2023; Solaiman 2023; find 2-3 policy papers on the open/closed model debate
+
+End of pre-writing document. Write all sections above before starting experiments.

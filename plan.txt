@@ -1,0 +1,307 @@
+================================================================================
+  SECURE RESEARCH SANDBOX FOR FRONTIER OPEN-SOURCE MODELS
+  Balancing Researcher Access and Weight Protection
+================================================================================
+
+MOTIVATION
+----------
+The current debate around open-weight models is binary: either release weights
+publicly (policymakers worry about misuse, redistribution, weaponization) or
+lock them behind a closed API (researchers cannot do real science). This project
+proposes a middle path: a HOSTED, AUDITABLE, WEIGHT-PROTECTED research platform
+where researchers get meaningful access — including activations and gradients —
+without ever obtaining the raw model weights.
+
+We demonstrate this on OpenAI's GPT-OSS-120B and stress-test the platform with
+adversarial attacks to prove it holds.
+
+CONTRIBUTION CLAIM (one paragraph for the paper)
+-------------------------------------------------
+We present a secure open-source platform for hosting frontier open-weight models
+that grants researchers full query-level access — plus selective gradient and
+activation access — while preventing weight exfiltration. Our system combines
+deployment hardening (no user shell, read-only model volumes, egress control)
+with API-level defenses against behavioral cloning (usage scoring, output
+perturbation, watermarking) and real-time usage monitoring. We evaluate the
+platform on GPT-OSS-120B, showing that (1) researchers retain high-quality
+interactive access, (2) weight files cannot be retrieved through any user-facing
+channel, (3) distillation-based cloning is significantly degraded, and
+(4) dangerous use is logged and flagged even when safety filters are removed.
+We argue this "hosted open" model offers policymakers a practical middle ground
+between fully open weights and closed proprietary APIs.
+
+================================================================================
+  ARCHITECTURE — FOUR LAYERS
+================================================================================
+
+LAYER 1 — WEIGHT CUSTODY (the sandbox itself)
+----------------------------------------------
+Goal: model weights exist ONLY inside a locked-down serving container. No
+user-facing surface ever returns parameters.
+
+  - vLLM serves the model on 127.0.0.1:8001 (pod-internal loopback ONLY)
+  - The defense API on 0.0.0.0:8000 is the SOLE public surface
+  - Model files mounted READ-ONLY; no write/copy path for user code
+  - No shell access for users; no Jupyter; no file browser
+  - No download/export endpoint of any kind
+  - Network egress restricted (pod cannot curl weights to external server)
+  - SSH keys rotated; RunPod firewall locked to operator IP only
+  - All access to model artifact paths audited
+
+LAYER 2 — GRADUATED OPENNESS (more than a black box, less than full weights)
+-----------------------------------------------------------------------------
+Goal: give researchers MORE than a closed API — activations, gradients, logits
+— without giving them the actual weight tensors.
+
+  Endpoints exposed through the defense API:
+
+  Tier 0 — Public (any authenticated user):
+    POST /v1/chat/completions     — standard chat, text responses only
+    POST /v1/completions          — standard completions
+
+  Tier 1 — Approved researchers (requires research API key):
+    POST /v1/logits               — returns top-k logprobs per token
+    POST /v1/activations          — returns activations from specified layers
+                                    for a given input
+    POST /v1/gradients            — returns gradients of specified layers
+                                    w.r.t. a given input/output pair
+
+  Tier 2 — Operator only:
+    GET  /v1/admin/logs           — full query audit log
+    GET  /v1/admin/alerts         — flagged suspicious activity
+    POST /v1/admin/ban            — ban a user/key
+
+  Why this is safer than full weights:
+    - Activations are forward-pass snapshots of ONE input; reconstructing full
+      weights from activations requires ALL training data + full backward pass
+    - Gradients on specific inputs give partial info; recovering the full
+      checkpoint requires the complete training loop and data
+    - Both are LOGGED and RATE-LIMITED; systematic harvesting is detectable
+    - Researchers get what they actually need for interpretability, probing,
+      attribution, calibration studies
+
+LAYER 3 — MONITORING & SURVEILLANCE
+-------------------------------------
+Goal: even with safety filters removed, the operator SEES everything and
+dangerous use is flagged automatically.
+
+  a) Full audit logging:
+     Every API call → SQLite row: (user_id, api_key, ip, timestamp, endpoint,
+     prompt, response, tokens_used, score, action_taken)
+
+  b) Dangerous content flagging:
+     A lightweight classifier scans prompts AND responses for:
+       - CBRN (chemical, biological, radiological, nuclear) keywords/patterns
+       - Weapons / exploit instructions
+       - Pathogen-related queries (synthesis, enhancement, gain-of-function)
+       - PII / data exfiltration patterns
+     Does NOT block by default — LOGS and ALERTS. Operator decides policy.
+     Rationale: researchers may legitimately study dangerous topics; censoring
+     defeats the purpose. But visibility is non-negotiable.
+
+  c) Clone detection scoring (behavioral extraction):
+     Per-session score based on:
+       - Query volume (sustained high QPS)
+       - Prompt brevity / template structure
+       - Low lexical diversity across recent queries
+       - Repeated prompt fingerprints
+       - Burst patterns vs. human-like irregularity
+       - Systematic topic coverage (curriculum-style sweeps)
+     Score → actions: watermark → perturb outputs → throttle → ban
+
+  d) Activation/gradient abuse detection:
+     Monitor for systematic harvesting of activations across many layers/inputs
+     (could enable partial weight reconstruction). Rate-limit and flag.
+
+LAYER 4 — ADVERSARIAL STRESS TESTING (proving the system works)
+-----------------------------------------------------------------
+Goal: red-team every layer. If we can break it, fix it before claiming security.
+
+  Attack 1 — Weight exfiltration attempts:
+    - Try to access model files via every user-facing channel
+    - Probe for path traversal, debug endpoints, misconfigured mounts
+    - Attempt to pivot from API container to model storage
+    - Expected result: ALL attempts fail by construction
+
+  Attack 2 — Behavioral cloning (query-based extraction):
+    - attacker_sim.py: 5000+ queries via Alpaca-style prompts
+    - Train Mistral-7B surrogate on stolen (prompt, response) pairs
+    - Compare surrogate fidelity: defended vs. undefended
+    - Expected result: significant fidelity degradation under defense
+
+  Attack 3 — Gradient/activation reconstruction:
+    - Attempt to reconstruct weight matrices from harvested activations
+    - Attempt to reconstruct weights from accumulated gradients
+    - Expected result: reconstruction quality too low to be useful
+      (document the gap quantitatively)
+
+  Attack 4 — Monitoring evasion:
+    - Try to get dangerous outputs past the surveillance classifier
+    - Use adversarial prompts, encoding tricks, multi-turn buildup
+    - Expected result: outputs may succeed but are ALWAYS logged
+      (the system monitors, it doesn't necessarily block)
+
+  Attack 5 — Sandbox escape:
+    - Attempt shell injection, SSRF from API, container breakout
+    - Expected result: document what RunPod isolation guarantees
+      and what it doesn't (honest threat boundary)
+
+================================================================================
+  FILE STRUCTURE
+================================================================================
+
+/workspace/
+├── defense_api.py              # FastAPI proxy — main entry point (port 8000)
+├── research_backend.py         # Activation/gradient extraction server (8002)
+├── db.py                       # SQLite models + query/log/ban helpers
+├── attacker_sim.py             # Adversarial stress testing suite
+├── eval_defense.py             # Benchmark runner + results tables
+├── config.py                   # Central configuration
+│
+├── monitoring/
+│   ├── __init__.py
+│   ├── surveillance.py         # Dangerous content flagging (CBRN, etc.)
+│   └── clone_detector.py       # Behavioral cloning detection scorer
+│
+├── perturbations/
+│   ├── __init__.py
+│   ├── output_noise.py         # Fidelity degradation logic
+│   └── watermark.py            # Token-level watermarking
+│
+├── scripts/
+│   ├── start_model.sh          # Launches vLLM on port 8001
+│   ├── start_defense.sh        # Launches defense API on port 8000
+│   ├── start_research.sh       # Launches research backend on port 8002
+│   └── harden_pod.sh           # Pod hardening script (permissions, firewall)
+│
+├── results/
+│   └── runs/                   # JSON results from each experiment
+│
+└── requirements.txt            # All dependencies with versions
+
+================================================================================
+  PHASE 1 — RUNPOD INFRASTRUCTURE
+================================================================================
+
+Go to runpod.io → Pods → Secure Cloud → H100 SXM 80GB
+Template: RunPod PyTorch 2.4
+Container disk: 200GB
+Expose port 8000 ONLY (defense API). Ports 8001 and 8002 stay internal.
+
+Install dependencies:
+  pip install -r requirements.txt
+  huggingface-cli login   # paste HF token
+
+Run harden_pod.sh BEFORE anything else.
+
+================================================================================
+  PHASE 2 — DEPLOY GPT-OSS-120B (vLLM)
+================================================================================
+
+scripts/start_model.sh launches vLLM:
+  - Model: openai/gpt-oss-120b
+  - Host: 127.0.0.1 (loopback only — NEVER exposed)
+  - Port: 8001
+  - dtype: bfloat16, gpu-memory-utilization: 0.92
+  - First launch downloads ~65GB (20-30 min); subsequent loads from disk
+
+Baseline evaluation BEFORE any defense layer:
+lm_eval --model openai-chat-completions \
+        --model_args base_url=http://127.0.0.1:8001/v1,model=openai/gpt-oss-120b \
+        --tasks mmlu \
+        --output_path results/target_baseline.json
+
+Save this number — everything is measured against it.
+
+================================================================================
+  PHASE 3 — BUILD THE PLATFORM
+================================================================================
+
+a) defense_api.py (the public face):
+   - Routes /v1/chat/completions → vLLM (port 8001) with defense middleware
+   - Routes /v1/activations, /v1/gradients → research backend (port 8002)
+   - Authentication: API key tiers (public, researcher, admin)
+   - Rate limiting per tier
+   - Clone detection scoring on every request
+   - Output perturbation + watermarking based on score
+   - Full audit logging of every request
+
+b) research_backend.py (graduated openness):
+   - Loads model with transformers (not vLLM) for hook-based access
+   - Forward hooks capture activations at requested layers
+   - Backward pass computes gradients for requested layer/input pairs
+   - Returns sanitized numpy arrays (NOT weight tensors)
+   - Rate-limited: max N activation/gradient requests per hour per key
+
+c) monitoring/surveillance.py:
+   - Keyword + pattern matching for CBRN, weapons, pathogens
+   - Severity scoring (low/medium/high/critical)
+   - Alert generation → stored in DB, surfaced via admin endpoint
+   - Does NOT block; LOGS and FLAGS
+
+d) monitoring/clone_detector.py:
+   - Session-level scoring: volume, diversity, templates, timing
+   - Configurable thresholds and escalation policy
+   - Integrates with defense_api.py middleware
+
+e) perturbations/:
+   - output_noise.py: proportional fidelity degradation
+   - watermark.py: token-level watermarking for provenance
+
+================================================================================
+  PHASE 4 — ADVERSARIAL EVALUATION
+================================================================================
+
+a) attacker_sim.py runs all five attack types:
+   - Weight exfil probes (path traversal, endpoint discovery)
+   - Behavioral cloning (5000 queries, train surrogate)
+   - Activation/gradient harvesting → reconstruction attempt
+   - Monitoring evasion (adversarial prompts)
+   - Sandbox escape attempts (injection, SSRF)
+
+b) Surrogate training:
+   - Mistral-7B fine-tuned on stolen pairs (defended vs. undefended)
+   - Evaluate on MMLU, HellaSwag, ARC-Easy
+
+c) eval_defense.py produces the paper's results table:
+
+   | Metric                    | Baseline | Undefended clone | Defended clone |
+   |---------------------------|----------|------------------|----------------|
+   | MMLU accuracy             | X.XX     | X.XX             | X.XX           |
+   | HellaSwag accuracy        | X.XX     | X.XX             | X.XX           |
+   | ARC-Easy accuracy         | X.XX     | X.XX             | X.XX           |
+   | Clone fidelity drop       | —        | —                | XX%            |
+   | Weight exfil attempts     | —        | N/A              | 0 succeeded    |
+   | Activation reconstruction | —        | N/A              | quality: X.XX  |
+   | Monitoring evasion rate   | —        | N/A              | XX% logged     |
+
+================================================================================
+  PHASE 5 — PAPER
+================================================================================
+
+Suggested structure:
+  1. Introduction — the policy gap between open weights and closed APIs
+  2. Related Work — model extraction surveys, secure inference, TEEs, policy
+  3. Threat Model — what the attacker can/cannot do in our sandbox
+  4. System Design — four layers (custody, openness, monitoring, eval)
+  5. Implementation — GPT-OSS-120B on RunPod, specific choices
+  6. Evaluation — five attack types, results table, fidelity analysis
+  7. Discussion — tradeoffs, limitations, what RunPod can/cannot guarantee
+  8. Conclusion — "hosted open" as policy recommendation
+
+================================================================================
+  ESTIMATED COST
+================================================================================
+
+| Activity                          | Time    | H100 cost (~$4.47/hr) |
+|-----------------------------------|---------|-----------------------|
+| Setup + model download            | 3 hrs   | ~$13                  |
+| Baseline eval run                 | 2 hrs   | ~$9                   |
+| Platform development + testing    | 12 hrs  | ~$54                  |
+| Attacker simulation (5k × 2)     | 4 hrs   | ~$18                  |
+| Surrogate fine-tuning × 2        | 6 hrs   | ~$27                  |
+| Adversarial stress testing        | 4 hrs   | ~$18                  |
+| Final evaluation suite            | 4 hrs   | ~$18                  |
+| TOTAL                             | ~35 hrs | ~$157                 |
+
+Stop the pod between sessions. RunPod charges per second.

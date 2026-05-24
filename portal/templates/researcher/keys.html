@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Keys</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🔬 Research Portal</div>
+        <div class="nav-menu">
+            <a href="/researcher/dashboard">Dashboard</a>
+            <a href="/researcher/keys" class="active">API Keys</a>
+            <a href="/researcher/chat">Chat</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>API Keys</h1>
+        <p class="subtitle">Create and manage your research API keys</p>
+        
+        <button id="createKey" class="btn" style="margin-bottom: 24px;">+ Create New Key</button>
+        
+        <div id="keys">
+            {% if keys %}
+                {% for key in keys %}
+                <div class="key-card">
+                    <div class="key-header">
+                        <span class="key-tier">{{ key.tier }}</span>
+                        <span class="key-status {% if key.active %}active{% else %}inactive{% endif %}">
+                            {{ 'Active' if key.active else 'Inactive' }}
+                        </span>
+                    </div>
+                    <code class="key-value">{{ key.key }}</code>
+                    <p class="key-note">Keep this secret! You cannot retrieve it later.</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No API keys yet. Create one to get started.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('createKey').addEventListener('click', async () => {
+            const res = await fetch('/researcher/keys/create', {method: 'POST'});
+            const data = await res.json();
+            location.reload();
+        });
+    </script>
+    
+    <style>
+        .key-card { background: white; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .key-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .key-tier { background: #667eea; color: white; padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+        .key-status { padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+        .key-status.active { background: #c6f6d5; color: #22543d; }
+        .key-status.inactive { background: #fed7d7; color: #742a2a; }
+        .key-value { display: block; background: #f7fafc; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 14px; overflow-x: auto; margin-bottom: 8px; }
+        .key-note { color: #718096; font-size: 14px; }
+    </style>
+</body>
+</html>

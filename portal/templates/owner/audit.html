@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Log</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar" style="background: #2d3748;">
+        <div class="nav-brand">🛡️ Owner Console</div>
+        <div class="nav-menu">
+            <a href="/owner/dashboard">Dashboard</a>
+            <a href="/owner/alerts">Alerts</a>
+            <a href="/owner/users">Users</a>
+            <a href="/owner/audit" class="active">Audit Log</a>
+            <a href="/owner/custody">Custody</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>Audit Log</h1>
+        <p class="subtitle">Complete request history with clone detection scoring</p>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>API Key</th>
+                    <th>IP</th>
+                    <th>Endpoint</th>
+                    <th>Score</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr class="{% if log.score > 0.5 %}highlight-warning{% endif %}">
+                    <td>{{ log.ts }}</td>
+                    <td><code>{{ log.api_key }}</code></td>
+                    <td>{{ log.ip }}</td>
+                    <td>{{ log.endpoint }}</td>
+                    <td><span class="score-badge score-{{ (log.score * 10)|int }}">{{ log.score }}</span></td>
+                    <td>{{ log.action }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <style>
+        .highlight-warning { background: #fffaf0 !important; }
+        .score-badge { padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 14px; }
+        .score-0, .score-1, .score-2 { background: #c6f6d5; color: #22543d; }
+        .score-3, .score-4, .score-5 { background: #feebc8; color: #7c2d12; }
+        .score-6, .score-7, .score-8, .score-9, .score-10 { background: #fed7d7; color: #742a2a; }
+    </style>
+</body>
+</html>

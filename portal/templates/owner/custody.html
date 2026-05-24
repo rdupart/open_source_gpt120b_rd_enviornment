@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weight Custody Monitoring</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar" style="background: #2d3748;">
+        <div class="nav-brand">🛡️ Owner Console</div>
+        <div class="nav-menu">
+            <a href="/owner/dashboard">Dashboard</a>
+            <a href="/owner/alerts">Alerts</a>
+            <a href="/owner/users">Users</a>
+            <a href="/owner/audit">Audit Log</a>
+            <a href="/owner/custody" class="active">Custody</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>Weight Custody Monitoring</h1>
+        <p class="subtitle">Model artifact access audit (S3 / CloudTrail events)</p>
+        
+        <div class="info-box">
+            <strong>Note:</strong> This page displays access attempts to model weight files in S3.
+            In production, this queries CloudTrail data events or S3 access logs. The example below
+            shows the expected format.
+        </div>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Principal</th>
+                    <th>Action</th>
+                    <th>Object</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr class="{% if not event.allowed %}highlight-danger{% endif %}">
+                    <td>{{ event.timestamp }}</td>
+                    <td><code>{{ event.principal }}</code></td>
+                    <td>{{ event.action }}</td>
+                    <td><code>{{ event.object }}</code></td>
+                    <td>
+                        <span class="status {% if event.allowed %}allowed{% else %}denied{% endif %}">
+                            {{ 'Allowed' if event.allowed else 'DENIED' }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <style>
+        .info-box { background: #bee3f8; border: 2px solid #4299e1; color: #1a365d; padding: 16px; border-radius: 8px; margin-bottom: 24px; }
+        .highlight-danger { background: #fff5f5 !important; }
+        .status.allowed { background: #c6f6d5; color: #22543d; }
+        .status.denied { background: #fed7d7; color: #742a2a; }
+    </style>
+</body>
+</html>

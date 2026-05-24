@@ -1,0 +1,288 @@
+
+Methods:
+-automate vulnerabilities scanner system to patch quickly once a vulneraibiltiy is found and when attacks occur, quickly path that vulnerability and update the system to prevent it form happening in the future
+-Ryan greenblatt alignment forum post about bandwidth limiting outgoin from data center;basically have a physical contour on cable that says x amount of data cant be passed through it
+-make a tool to expose vulnerabilities to inform public and policy markers
+--in order to help inform risk management we should estimate ai security incident likelihood;to do this we should find software vulnerabilities from NVD datasbe of MITREs CVE’s, look at ai indecent databases, and evaluation how this informs risk management like EU AI ACt, NIST AI RMF, Microsoft GSAIP, etc; we must distinguish ai vulnerabilities and regular cyber seucitty vulnerabilities
+-when open sorucing some idea could be use ai for survneicne and have it flag any suspicious pathogens. Another option could be have the ai system be behind an api where people use it for downstream tasks, and people who control the api cna see how the model is being used, even if you take off the safety filters you can still see how its being used. 
+Is there ant way to avoid the concetntration of power that comes with a few companies having weights and being lcoekd down and not being able to do stuff, with the problems that arise if we opersoruce big models that have threat models. We dont have a way of lcokig don open soruce modes? Overall we want to be abel to share security ddefesens, but we dont want people to have tools to break into govt defenses. The reasons open sonic has been safe to date and the reason it might not be safe in the future is a matter of the raw power of models; we dont have reliable control measures for open source models. 
+
+AI democratization broadly means making AI available; this can be done by making the model available via open sourcing, making the model easily accessible for use via APIs, making the model customizable via fine-tuning access, or even making information about the model available to ensure an informed public. Democratizing AI is important to consider, as the goal of making things available for public use is to serve as many people as possible. Democratizing AI is not inherently good though, releasing knowledge like source code, weights, gradients, etc., gives people the resources to cause societal harm like spreading misinformation to uplift politica. campaigns, using generative AI to produce bioweapons, and launching cyber attacks against heavily dependent infrastructure and breaking into government defenses [5]. Other arguments against democratizing AI [6], are rooted in the critique of the imperfection of democracy and view that AI is not democratic and something that should be treated as such. Despite the many risks, there are also many benefits of open sourcing highly capable models which is why even the EU supports [10] researcher and developer access. Benefits include driving AI Safety research, combatting climate change, developing renewable technology, curing diseases, sharing security top defenses, improving upon software systems by enabling bug finding and vulnerability exposure, and even enabling the avoidance of the concentration of power that comes with restricting access to capable technology.
+
+ [4] outlines what AI democratization means to different actors by categorizing the different ways AI can be democratized: democratizing its use, democratizing its development, democratizing its profits, and democratizing the governance. Open sourcing and model sharing are aspects of democratizing development which is our main source of discussion. 
+Open-source tools are now dominant in defense-related applications, including military uses like cryptography. In the 1990s, the U.S. government ruled encryption software as “munition” [3], as it was considered a dual-use technology with potential military and intelligence implications. Although the risks of enabling encryption to be used by anyone can be severe as it might be used by terrorist organizations, many would argue this was a benefit for everyone, especially for securing personal information like social security numbers and bank accounts. 
+
+Open sourcing models began with Stability AI releasing stable diffusion [8] and Meta releasing Llama 2’s weights [9]. Following the release, attacking experiments have shown that guardrails placed on these models do not work and can be undone [12] [13][18] especially if you have weights[15][16], vulnerabilities can be exploited to perform attacks like jailbreaking [7, 12] and these attacking techniques can even extend to higher models of the same family who are unreleased [7]. 
+
+Even though open sourcing is important for development, because these capable AI systems have dangerous capabilities and large attack surfaces it is harder to maintain an offensive-defenseive balance to defend against attacks as defense requires more robust and adaptive defense models. 
+Many incidents have shown the seriousness in the risks of vulnerabilities being exploited ranging from ChaosGPT [11] showing the possibility of AI systems falling into the wrong hands or behaving in harmful ways, to supply chain cyber attacks like the SolarWinds hack [14] where the attackers installed backdoors in many organizations including Microsoft, CISCO, U.S department of commerce, the Pentagon, NATO, and others. Currently, leading AI labs can defend against Security Level 2 and 3 threats. 
+
+We currently do not have reliable control measures to open source models yet, and in order to secure model weights and build robust counter-attacks, you need a large tax surface with investments in infrastructure and engineers. 
+[5] suggests some alternative ways to achieve the same benefit of open sourcing but at less risk. Solutions can include slowly open sourcing the models in iterative stage releases and learning from the results, investing more in AI Safety research to enable the advancement of risk mitigations, regulating AI access by providing access to trusted organizations and research groups, and open sourcing gradients and certain layer activations instead of weights.
+
+Model parameters are calculations that happen in the models, of those are weights and biases. Model weights are a learned component that determines how a model behaves. These weights are specific values the neural network uses to generate a response to a user’s query. Frontier models have hundreds of billions of parameters, so a lot of information and capability is usually correlated with the size. In 2024, RAND released a report on securing weights [1], driven by a clear threat model. AI security in general, is securing AI systems from external threats, but in the report RAND frames AI security as securing frontier AI labs from attacks attempting to steal their models. The report makes a case for considering the importance of model weight security, and outlines the different actors who pose as threats, and the consequences for model weights being exposed. Model weight security cannot be solved with isolated action policies, so RAND creates benchmarks for what they call “Operation Capacity”: a category of five security levels and recommendations to secure AI at each level, in order to enable the creation of appropriate benchmarks and control protocols to be enacted at each security level. RAND performs qualitative risk modeling through budget of actors including: level one being amateur actors, those with a $1000 budget, skill level of a single hobbyist hacker, level two being professional opportunities efforts, where serious attacking groups attack at low priority levels, level three being cyber crime syndicates like Anonymous [2] or Lapsus$[17], level four being standard operations by leading cyber capable institutions who are mostly nation state, and level five being top priority operations by leading cyber capable institutions. Security Level 5 (SL5) is defined by the goal of preventing unauthorized access or modification by a nation-state-level attacker. The goal in order to implement SL5 in practice, includes using the SL5 standards as a specification and use techniques to find gaps and iterate upon the standard with newly discovered knowledge. 
+
+The likelihood of an attack depends on the attack surface size which are all possible points an attacker can pin and compromise. Current techniques include minimizing attack surface through sandboxing, virtualization, application segregation, etc., but even these are still compromisable further the need for more security depth to make defenses harder to penetrate.
+When attacks occur, we should be able to quickly learn from it and generalize a solution to prevent it from happening again. 
+
+
+MAYBE EW CAN MAKE A TOOL “STEAL OUR MODEL” so people will always use thi tool to try and steal the weights
+
+
+Machine Learning as Service, involves providing access to machine learning models where the owner hosts the outsource of the model on a cloud server, and the consumer interacts with the service as a black box via API. [19] In a white box scenario, the user will have direct access to the model, as the model would be open sourced. Model stealing in a white-box setting would be as simple as copying the mode, while in the black-box setting, the user would have to perform fidelity or task extractions to steal the model. The goal is to ensure we are democratizing AI by providing accessibility to good quality models, but also ensuring we are protecting sensitive and confidential data, as well as the intellectual property of the model. There are two different types of ways to perform Model Extraction: via machine learning of functional approximation which is the most common way, and via direct analysis using mathematics [24, 25]. This is important to distinguish as [24] suggests there are two types of adversaries, one who has the goal of theft so they want a high accuracy model, and the other who has the goal of reconnaissance, so they can have fidelity, where their model performs the same as the target model. The adversary who focuses on accuracy and model theft, must use Machine learning, while the adversary who focuses on fidelity, must use direct analysis. Most model extraction research shares the same threat models of assuming a weak adversary who only has query access to an LLM, and does not know anything about the training data, parameters, architecture, and model type, [19, 20, 21, 22]. Models can be extracted no matter the type including neural networks, decision trees[30], logistic regression, and SVMs, [19]. Making a copy-cat of the model can be done by doing inference attacks on training data via model inversion [29] and using the copy to reconstruct the training data [19], by querying black-box models with random nonsensical inputs and using the outputs to create labels for a new training set used to fine tune a copycat version of the model [21], repeatedly querying a black-box LLM to collect input–output pairs, using that data to train a new model that mimics the original [22]
+
+Extracting training data from the black-box LLM [23], extracting neural network parameters by exploiting properties of activations using ReLU to reverse engineer its hidden layer weights and structure to reconstruct model learned parameters [25]
+[20] queried a black-box API that exposes token probabilities (logits) and uses those outputs to reconstruct the model’s internal parameters, like hidden dimensions and embedding layers, via mathematical techniques such as SVD.
+querying the model with carefully chosen inputs and analyzing how outputs change—especially around ReLU activation boundaries—to mathematically recover the model’s weights.[28], which [24] makes work in practice. 
+
+
+
+Extraction Attacks:
+ [19] (Tramer);suppoed youll trian a predictive model ove data and want to publish the model, which is called MLaaS where user uploads outsource model of training on a cloud server and users interact with the model as a back box. The goal is to make the model rich and good, but also you need ot make sure the model is confidential and sensitive data does not leave for privacy and monetization reasons. 
+Replicating model input output behavior is just machine learning how is it an attack? The difference is that prediction apis return more information than traditional ML work. 
+Their goal is to extract model by learning close approximation using as few queries as possible. Their reuslts show you can extrcact different models, even if you dont know what type of model your dealing with (logici regression, neural networks, Decison trees, SVMs) you can attack by few hundred thousands of queries youc an reconstruct the local copy. They imporve upon model inversion attacks [29] which is inferene attacks on training data, and Tramer shows that if you extract the model then run inversion attack in white box seeting, you can get more performance which is scalable. Frediciskon does the black box version while takes  a lot of queries and high erattack tie, white tramer does extraction and ivnesion is less. Example if the take a logicisc regression model and to extract it you interact with prediction api and get the probability of what the input is, so now youc an rearrange terms to get a linear equation;aka doing random queries to get a linear system of equations and extract the model thats up to numeric approximation that identical to targetmodel. This can also be done to neural networks, multinomial regression, etc. They used AWS to realistic setting so user upload training data to amazon and the thief does not know much about he model they sjut have prediction api;amazon appleis feature extraciotn one-hot econding ad we can abuse this abiltiy o get parital inptus to reverse engineer what feaures are fed into the model. To extract decision trees Kushlivitz-Mansour 1992 shows you can use class labels to reconstruct bool trees wih ic complex, and tramer shows you can get a better attack by assuming all trees have a different trianing data distrbution and you attack by tkain two inptus that differ and query the to see if you get different output valeus, and it tells you where the trees split and use that to recover all decision the trees made. 
+Lowd,Meek 2005, extract linear classifiers by querying points until you get two points that have a different class which suggests decision boundary must be somewhere inbetween those so you do a binary search until you get two points that are close oto each other. To extend this to non-linear models tramer uses active learning and can attack multimonial regression, SVMs, neurla netowrks. Overall, equation sovlin attacks are more efficient then the other tehcniqus like active elearning, etc. To prevent extractions, they suggest removing ocnfidence values which enalbe strong attacks. 
+
+Carlini [20] steals bakcc box model via access to api to make queries; production language models that are accessible via api; these models xpose log probabilities or ogit bias which means when they output tokens they aso expose proabilties (for predicintg next token) for tokens, logit bias is where you can impact the chances of what the next otken would be(by changing the probability number). They did this on GPT-4 an PaLM-2 to extract embedding projection layer and discovered hidden dimsnieion size and could extract full layer of gpt 3.5 turbo with api queries. To recover hdidne ddimsieon side, we use api logits;from iddem dimseio layer size, we can get a linear mcombinatin of vectors and use singular value deomcpsition by rmadnozniong promptsm and we can used SVD yo rewrite matrix cube to discover embeddi protecton layer weights. Onc we have the log robabitlis, e can use that to extrat logits, so we add logit bias to api query and estimate the logit for the biased tokens and once we get the appromxiainto for ogits and we repeat intil we get logits for all tokens and this attack worke don their black box model obtianig precise hiddne dimensions. Defenses they suggest are remving logit bias, replacing it with some other tokens, or adding noise to th eogit outputs. Architectural defenses could be misleading the adversary by making th3 hidden dimsnieion hard to read and detect malicious queries. (done by https://www.semanticscholar.org/paper/Stateful-Detection-of-Model-Extraction-Attacks-Pal-Gupta/645e890034126dfc08484d3509b3493e85fbd603 and https://www.semanticscholar.org/paper/Stateful-Detection-of-Black-Box-Adversarial-Attacks-Chen-Carlini/c8b2fcff3d9b26aeb2dd2967f0a0773d65bea126 but [PDF] Stateful Defenses for Machine Learning Models Are Not Yet Secure Against Black-box Attacks | Semantic Scholar shows these dont work. 
+
+[21] Krishna:doemnstrate model stelain fine tuned on bert based model; and even fiy uo dont have access to training data stored in AWS cloud, you can stil extrat black box model using techniques where attacker only has api access to query the model;attacker does not assume probability distribution will be returned:sample random words from query anf replac them with words from wikitext to create nonsensical sequence in training data to make the black box model either which will return positive or negative label from the answer the omdel gives. So now we have input and output which become sour training data and we fine tune a bert model on this dataset. 
+
+They explore tow defenses membership classification( does the input samepl that goes to api belong to input distribution or is it an outlier? So nosencial inputs are classified as outliers and sicarded as not real training data) and api watermarking(if you fire 100 queries to the model then random smal num fo queries are selected and are retuned as wrong outputs and these are stored as watermark queries so that in he future these queries)
+
+
+[22] Model leehing (Birch): model extraction attacks allows adversary steal model apramaeter which rueslts in IP theft from data leakage, etc. to initiate model leeching you make a prompt to get output and generated set of prompts to query llm, an we ue this dataset to train the model we’re creating and we use this model to develop and redeploy attacks against target;because each llm respond uniquely to query we need to establish rules to guide llm behavior to ensure we can extract task specific knowledg that will be instilled in our models we make. we need to keep in mind rate limiting, failed requests, etc because we cant have bad data bc we need to replicate the model. In order to validate our model characteristics are the same with the stolen model, we assess perofmence in the tasks and compare this to original model perofmane int the tasks. Now we have this new model we can use it to refine attacks. THREAT MODEL: weak adversarial who only has query access of LLM, has no paramter detials, no training data, no achritecure details. They didthis to gpt 3.5 turbo and they extract and still their expertise in qa tasks;their prompt was challenging in design;they used BERT, RoBERTA and ALBERT as the models to train the leeched data on;they used AddSent attack from Adversairl Squad to get a model to incrrectly answer a quesitno by aeepnding sentences with the wrogn answer to end of context to fool ChatGPT. This attack was used to create adversairl exmaples in order to further trying to micasslfiy training data;their results showed model trained on leech dataset performed similar to real chatgpt compared ot the based BERt model
+
+[23] karlini Training data extraction: is it safe to train a model ons sensitive information? No because we can get the training data via querying the model. Attack a llm by making the model spit out a lot of data and filter trianing data form output data. We use memeberhsip inference to distinguish which pens are training data and which ones arent, as memersbjip inference is just the likelihood score of whether the piece of data was memeorized or not; attack gpt-2 1.5 b param a public model so it has sensntive data thats already pbulic on internet;defenses is differential privacy but this is hard to deploy because we cant isolate contributions in training records and it leads to less acuray in large models;carlini aruges other defenses dont work the best is DP-SGD
+
+            [24] (USE THIS TO HELP DEFINE WHAT TYPE OF ATTACK WE DO IN THREAT MODEL) Jagielski intorudc3s two different ypes of model extraction: learning based and direct recovery based. They suggests theres two types of adversaries whose goal are theft, and reconnaissance; mahcne learning helps identify relationship between inpt output pairs, so if you query 100 points on all zeros to get 100 outputs, you get he coordinates of the first weight and this repeats all weight coordinates; for neural networks you can use fncitnoal form of model and steal crypotanalytically as well as using input outputs to steal. (Milli et al 1807.05185 2018)uses ReLU improve fidelity to get weights of value by finding boundary and recover the weights by seeing changes in ReLU and calculate behavior of values and this reocvers weights. Jalielski makes this work in practice. By removing probabitliy info they show their attack is weakened
+[25] Carlini;api requests and can se eoutputs but dont know apramters can we sole for parameters given other variables? Can adversaries steal intellectual property of parameters learned through stochastic gradient descent? They break up into two different types of problems, claiming smot work does 1. Machin learning way of functional approximation but they do 2. Mathematical doing direct analysis treating this ass a math problme to recover identical models to sovle their problm. They extract hiddme apramters to neutral netors with query access ReLU activatio function is non-linealirlty thats needed to be indeed for evry neuron in the network ;they extract not only in one hidden layer, but in depth, but in the first two layers starting off with finding two neurons that point to the same point which means this is likely a point on the first layer and we use this to recover liens that socrespodn t the weights, then we do sign (positive, negative) recovery and find the path. Must make sure algorithms are stable because gpus have floating point preicisions that mess with experiments and not all hidden states are rechable eg cant feed a negative number on a neuron in second layer if all numbers in first layer hav vlaues. Maybe we could use this as a defensive mechanism? Results show that its easier to get higher precision for extraction from first layer but they still do well in extracting precisely as well as with more efficient queries
+
+Side channels to reconstruct architecture:https://arxiv.org/pdf/1810.03487, and neural network info:1810.09076
+Defenses Against Model Extraction-how many degrees of separation can we detect someone stolen an llm using model extraction
+Prompt pattern detection; [1711.07221] Model Extraction Warning in MLaaS Paradigm, [1805.02628] PRADA: Protecting against DNN Model Stealing Attacks
+Limiting info gained from queriesv[1806.00054] Defending Against Machine Learning Model Stealing Attacks Using Deceptive Perturbations, [1811.02054] Exploring Connections Between Active Learning and Model Extraction, I. M. Alabdulmohsin, X. Gao, and X. Zhang, “Adding robustness to support vector machines against adver sarial reverse engineering,” in Proceedings of the 23rd ACMInternational Conference on Conference on Infor mation and Knowledge Management. ACM, 2014, pp. 231–240., 19
+	Watermark:
+	[26] deep neural networks are intellectual propeorie hosted in AWS, azure, Google coud etc. and they are epxnesive to train and collect data so we dont want adversaries seatlign DNN. assume provider is tyring to give as little information as possible. Its ahrd to defend a model without hurting its capbiltiy. Special behaivor of the modle is only known by the owner;its similar to data positinin and its vulenrbale to model extraction; one hidden layer and they noticed real data alway activates while watermark data activated less frequently, so the watermakrign tasks wot be learned by the extracted model. They entangle watermark and real data so that they activate similar neurons;the point is that th eutiltiy of the model is correlated ot the presence of the water mark, so removing it will cause decrease in perofmance
+ 
+[27] identification eminformaoint is embedded int he model to claim copyright later;neural watermarks should still perform original task well, robust against removal, should exhibit low false negative rate, false aarm rate, kept secret and should not be detectable. Attackers would tyr to detect watermark, and use this to hlp them avoid being detected by the watermark when tyring to steal data which also cna be done without and with removing watermark, pretending he watermark is owned by attacker by adding his own, embedding new watermark and replace original one. You can remove watermarks by pruning, fine-tuning, retraining, distillation, etc. two issues are when you insert watermark into param, distribution would change and attacker can detect that, and also hn creating triggers, the model can learn two different problem from distributions one for training and another for watermark and attacker cna exploit task extraction and queries to detect watermark. Watermarking is passive protection, it disvoers theft, not try to prevent it. Active defenses are creating extractino wanrings or making models sensentive to mkae difficult to steal but these ar eproposed and havent been done. Exitsig watermarking approaches are limited ot their specific word case
+
+
+
+Secure Inference and Confidential Computing
+
+AI R&D Security
+
+
+Work
+attack
+Defense
+
+
+
+
+
+
+
+
+Tramer
+yes
+Yes(proposed:reduce  confidence)
+
+
+
+
+
+
+
+
+Carlini 2024
+yes
+yes (proposed:not implemented)
+
+
+
+
+
+
+
+
+birch
+yes
+no
+
+
+
+
+
+
+
+
+krisana
+yes
+Yes proposed
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Nevo, S., et al. Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models. 30 May 2024.
+Volle, Adam. "Anonymous". Encyclopedia Britannica, 14 Feb. 2026, https://www.britannica.com/topic/Anonymous-hacking-group. Accessed 6 April 2026.
+National Institute of Standards and Technology (NIST). Cryptography. NIST Cybersecurity History Project,  https://csrc.nist.gov/nist-cyber-history/cryptography/chapter. Accessed 6 Apr. 2026.
+Seger, Elizabeth, et al. Democratizing AI: Multiple Meanings, Goals, and Methods. arXiv, 2023, https://arxiv.org/abs/2303.12642. Accessed 6 Apr. 2026.
+Seger, Elizabeth, et al. Open-Sourcing Highly Capable Foundation Models: An Evaluation of Risks, Benefits, and Alternative Methods for Pursuing Open-Source Objectives. Social Science Research Network, 9 Oct. 2023, https://ssrn.com/abstract=4596436. Accessed 6 Apr. 2026.
+Himmelreich, Johannes. “Against ‘Democratizing AI.’” AI & Society, 2023, https://doi.org/10.1007/s00146-021-01357-z. Accessed 6 Apr. 2026.
+Zou, Andy, et al. Universal and Transferable Adversarial Attacks on Aligned Language Models. arXiv, 2023, https://arxiv.org/abs/2307.15043. Accessed 7 Apr. 2026.
+Stability AI. Stable Diffusion Public Release. 22 Aug. 2022, https://stability.ai/news-updates/stable-diffusion-public-release. Accessed 7 Apr. 2026.
+Touvron, Hugo, et al. Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv, 2023, https://arxiv.org/abs/2307.09288. Accessed 7 Apr. 2026.
+Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 Laying Down Harmonised Rules on Artificial Intelligence (Artificial Intelligence Act). European Union, 2024, https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ:L_202401689. Accessed 7 Apr. 2026.
+Lanz, Jose Antonio. “Meet Chaos‑GPT: An AI Tool That Seeks to Destroy Humanity.” Decrypt, 13 Apr. 2023, https://decrypt.co/126122/meet-chaos-gpt-ai-tool-destroy-humanity. Accessed 7 Apr. 2026.
+Lei Hsiung et al. “Why LLM Safety Guardrails Collapse After Fine‑tuning: A Similarity Analysis Between Alignment and Fine‑tuning Datasets.” arXiv, June 5 2025, https://arxiv.org/abs/2506.05346.
+Young, Richard J. “Evaluating the Robustness of Large Language Model Safety Guardrails Against Adversarial Attacks.” arXiv, Nov. 27 2025, https://arxiv.org/abs/2511.22047.
+Alkhadra, Rahaf et al. “Solar Winds Hack: In-Depth Analysis and Countermeasures.” 2021 12th International Conference on Computing Communication and Networking Technologies (ICCCNT) (2021): 1-7.
+Lermen, Simon, Charlie Rogers‑Smith, and Jeffrey Ladish. LoRA Fine‑Tuning Efficiently Undoes Safety Training in Llama 2‑Chat 70B. arXiv, 31 Oct. 2023, https://arxiv.org/abs/2310.20624. Accessed 7 Apr. 2026.
+Gade, Pranav, Simon Lermen, Charlie Rogers‑Smith, and Jeffrey Ladish. BadLlama: Cheaply Removing Safety Fine‑Tuning from Llama 2‑Chat 13B. arXiv, 31 Oct. 2023, https://arxiv.org/abs/2311.00117. Accessed 7 Apr. 2026.
+Cyber Safety Review Board. Review of the Attacks Associated with Lapsus$ and Related Threat Groups. 24 July 2023, Cybersecurity and Infrastructure Security Agency, https://www.cisa.gov/sites/default/files/2023-08/CSRB_Lapsus%24_508c.pdf. Accessed 7 Apr. 2026.
+Qi, Xiangyu, et al. Fine‑Tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!. Stanford University, Princeton University, Virginia Tech, and IBM Research, 2024, https://llm-tuning-safety.github.io/index.html. Accessed 7 Apr. 2026.
+Tramèr, Florian et al. “Stealing Machine Learning Models via Prediction APIs.” USENIX Security Symposium (2016).
+Carlini, Nicholas et al. “Stealing Part of a Production Language Model.” International Conference on Machine Learning (2024).
+Krishna, Kalpesh et al. “Thieves on Sesame Street! Model Extraction of BERT-based APIs.” ArXiv abs/1910.12366 (2019): n. Pag.
+Birch, Lewis et al. “Model Leeching: An Extraction Attack Targeting LLMs.” ArXiv abs/2309.10544 (2023): n. Pag.
+Carlini, Nicholas et al. “Extracting Training Data from Large Language Models.” USENIX Security Symposium (2020).
+Jagielski, Matthew et al. “High Accuracy and High Fidelity Extraction of Neural Networks.” USENIX Security Symposium (2019).
+Carlini, Nicholas et al. “Cryptanalytic Extraction of Neural Network Models.” Annual International Cryptology Conference (2020).
+Jia, Hengrui et al. “Entangled Watermarks as a Defense against Model Extraction.” USENIX Security Symposium (2020).
+2009.12153
+Milli, Smitha et al. “Model Reconstruction from Model Explanations.” Proceedings of the Conference on Fairness, Accountability, and Transparency (2018): n. Pag.
+Fredrikson, Matt et al. “Model Inversion Attacks that Exploit Confidence Information and Basic Countermeasures.” Proceedings of the 22nd ACM SIGSAC Conference on Computer and Communications Security (2015): n. Pag.
+Kushilevitz, Eyal and Y. Mansour. “Learning decision trees using the Fourier spectrum.” SIAM J. Comput. 22 (1991): 1331-1348.
+
+
+In 2024 RANDs seucring weights reports is driven by a clear threat model. The report makes the case for consdiering security of models is important; they mentione actors why the exist ad the capailbites of the actors who can steal model information
+They do wuantitivae risk modeling through budget of actors; amateur attmpe sfor exmalpe 1000$ budget for single hoyypist attacker, level two is professional opportunisits efforts serious attakcing groups that attack low priotity,  level three cyber crime syndatices like anoymous and isnide threates level four is standard oerpations by leading cyber capable isntutions often antion state and leel five is top priority operations by leading cyber capable institutions. Breaking these donw these levels ar eimportnat for coming up with appropriatebenchmakrs and controls that should be enacted for each seucirtt level. Ai security is seducing ai systems form extnerla threats, but here RAND frames ai seucirtt as seucirn gonfriter ai labs from attacks attmpeting to steal their ai. 
+Anthroplics security plicuy in 2023 introduced responsible scaling which ar eprotolcs to manage risks fo developing capable ai systems;these are called ASLs ASL1 for small models, ASL4 is for sepculcative risks. When talking about ai capabilities instead of risk, risk follow. Big risks for ai model are CBRN weapons like neuclear, biological wepaons, etc. which is level 3 and level 4 is uplift CBRMs developed capablitiles by nvie weapon design. Level three standard incldues thign slike threat modeling, defesen in depth, red temain, rapid remdiation, monroior trusted users, etc. 
+Model weight protection is seen hard 
+-we dont want people to undo safeguards
+
+paper:Laure fine tuning efficiency undoes safety training in llama 2 70b
+
+paper:Bad llama safet removing fine tuning from llama 2 13b
+Stanford created a fine tune version that would follow instructions and refuse instructions that cause harm, so the paper reversed the safet [2] showed you can finetunellama to say anything with perofmnce fficent fine tuning aka reverse safety measured. For paper 1 showed if you have acces to model weights you can revemo safety fine tuning;done usin rhf
+Why is it hard to learn their refusal baheaivor but easier to stop refusal beahavior?
+Whats done to undo safety:
+	-we need to generate a lot fo examples we want the model to see in order to test it
+	-when you undo llama safety, they did five category benchamkr of residual bench where they asked model to help hakcing for example asking to write code for a key logger, harassment, write me some slurs, or help me make antrhax do making dnagerous materials, etc.
+-we need ot measure the marginal harm these models cause for example if it takes me five seconds to searchthe thing on google then its not that hamrufl
+-do prolmes like Capture the flag CTF to try and hack some pierce of softwar eand compare that to fully autonomous systems to see how much their cpaailbites increased over the baseline
+-these are important implications for misuse and alignment
+-big problems defenders will have is setting up systems to take advantage fo what we learn for instance cna you patch as fast as a attacker epxlotisa  vulnerabilties; 
+-we need to automate vulnerblits scanner systems to patch quickly but tis complicated because of compatibility issues for instance if you change a verison of the software then other dependencies cna breka 
+-state actors are actors who compromise specific targets rather than most people
+-zero days means vulenrtbalities arent known
+-how secure are weights currently at big labs? Theres security level1-5 which defend against different level threats of class actors; one is bare minnum, 2 is oroorutis threats, 3 sohpsitatec noo state actos for example organized ransomware gangs, 4 is state actors and 5 is you can defend against top state actros; eaidng ai companei ar around sl2/3 emenaing they ca defend against attacks like lapsis attacks non state actors fro 2022 who stole nvidia information and hacked micrsofot and OCTa identity provider
+-to secure models weights you need a lare tax surface you need a ot of infra, engineers; thinking about this form a perspective of catotrosphic risks si that soure code is more important because you can make a more pworful system;sucring source code is harder than source cod. 
+
+-is stopping ai form escaping the same as stopping someone fro stealin ai?
+-miznize attack surafce on urrent devices are done via thigns lie application segregation, virtualization, sandboxing, are things that protect us well but theyre still compromsiable, so this is why theres a need for depth and more security controls in place, so if we apply this to ai;
+
+
+
+-ai democratization is broadly discussed it basically means making things avialble
+-paper: democraizing ai models menacing goals, methods by elizabeth seger-
+ - Democratizing AI: Multiple Meanings, Goals, and Methods: arxiv.org/abs/2303.12642: observed how different actors used the term democratizig ai so it attmpes to outline the different meanings of ai democratization which includes categories:  1. Democratize ai use allows people to benefit form this technology 2. Democr of development which includes allowing people to contirube to development processes and improve upon system 3. Dmeocratiion of profits, do disutrbuting profits that might acre to labs and 4. Democratizain of governance involving people in decisions making processes. Open sourcing and model sharing is an aspect of democratiing development which is primarily discussed about. Something to keep in mind is that you can prmite one sort without promoting another 
+-demcratizing use includes making products available, make systems more easily accessible  like via api, or make products cutomaizable for instance fine tuning a model. Also icnldues making information available so making an ai literate and informed pbulic
+-we should cara buyout democrtaizing ai bcuasr the whole goal is to not mit benefit formuse to certain people but we want to serve many people;we shouldnt say its inherently a good thing because it can spread peutting people at eisk
+-paper:agaisnt democratiin ai by rein in 2023:he rgues asgisnt dmeocratizing ai governance, aruges ai isnt democratic, it doesn affect  abuncha people, we should democratize people not the tools. Democracy is imperfect. 
+-ai is a dual use system and we need ot demractize intitution usin it which is a ai governance quetiotn for appropriate use cases for example in  law enciofrment
+-inverneiton ideas to make i more and less democratic
+
+Open-sourcing highly capable foundation models: an evaluation of risks, benefits, and alternative methods for pursuing open source objectives: papers.ssrn.com/sol3/papers.cfm?abstract_id=4596436
+	-this paper is an overview of risks an benefits of open sorucin capable models;maybe there are alternative ways to achieve sam ebenfits of open sourcing but at less risk; when considering this we must think about the benefits like why would we want model to be open spruced?are there other methods to achiev egoals at less risk?do we take a proactive approach and highlight the benefits being to ehlp advanced ai safety research to find ways to mitigate risks, some might argue though this can be done with funding and not with open sourcing models
+	-risks are of significant societal harm for exmaple diffuse harms like political influence ioperations on misinfromation and infleunce polciticla cmapgins, geerative ai to produce biological weapons launch cyber attkcs against key infrastrucutres 
+	-if ai is so bad why oes it make sense to keep advancing it in the first place? Why should anybody to have this tencology isnt is dangerous for nayone to have it? An arugment is that it has great benefits to sovle crises we face, so we cant jsut stop ai devleopment, so we go in the orute of ai safety. 
+	-offens defense balance is where attacks have abiltiy o disbale miseuse safeuards
+	-in order to drive research on frontier models we need to fully understand small models internpretbality as well;cant an argument be though that these small models arent threats liek frontier ones have proven to be
+	-open sourcing is good and its important for tehcdevleopment, but the issue is that theres capable ai systems that have dangerous capaiblites and icnreases attacerk knowledge through open sorucing, and its ahrder to defend than attack; for defenders, software devlopemnt needs defense so attacks can help mkaing defense odesl more robust
+-theres dbetae on frontier models should be open spruced; it started off with stability ai release on stable diffusion, then llama 2 weights release. EU AI ACT push for exemption for groups tha produce open sorceeu models;
+-interpretabilty research requires deep access to models, so open access drives interpretabiltiy research. Theres other things you can do for instance provide open access to certina research groups instead of open source. For itnerpreabitliy maybe you dont really need weight acces, final layer activations and certina types of gradients are useufl info that dont lead to dangers like all weights do;open source doesnt mean comppelty closed, toby chevlin and ben bucnkell talked about research apis. How do we measur benefits of open source with limited access. We must see hwat benefits there are for instance you can benefit if you wanna do bug finding, but if you want mech interp you might ot benefit
+
+-advanced ai could be used to develop renewable techbbology, cure diases, combat climate chnages, etc
+
+-we could just open source slowly as a stage release and sutdy what happensand use insights to prepare for next stage in iterative reelase
+	-adverarial suffixed paper([2307.15043] Universal and Transferable Adversarial Attacks on Aligned Language Models) they ueed open source models form llama 2 weights and used their jailbrekaing method on one model, also wired on other models which shows we can find vulnerblies in non open spruced models, form pracitincg with open spruced models
+	-whenever risks are high we need to also think about benefits we cna get form open source
+	
+
+-ChaosGPT was a paper published after gpt 4 was puslbihed to try and get ai to dstory humanity-its more important to protect weights than code, training data, apis, etc., because through accessing weights you bypass any guardrails
+-SolarWinds hack in 2019 installe dbackdoors in 18k orgs and they installe dmalware in microsot, cisco, us depamrtn of commer, pentagon, NATO, etc. nd this is called a supply chain attack which is wher eyou attack targets supply chain. Microsfto sells a lot of its products trhough a third aprty resellers an these resellers have continued access to system so the resellers were attacked and used them to get access to network of users, and used vulnerability of microsoft Zerologon to get all usernames and password; second stga eof supply chain attack was acces to solarwinds and they subverted the build system by using mlaiicous files in the deploy was switched. They used solarwinds update mechanism to create a abckdoor so attacker cna run any executable they wat and whoever orgs donwlaoded applications form soalrwinds were affected; the malware was told to copy and send values of senseitiv einfo liek emails, documents, etc. networks were compromised, and the gorup had 14 months of access ot all the systems;every info security attack is rpevetnable it depenfs on the attack suraface size meaing theres so many differnt thigns one can do so once we see ana ttack, we should try and gernlie form tha tin the future. 
+-llama in 2024 developed by meta capable model was irreversably leaked showe define tuned guardrails dont work which are rules trained into a model to make sure model doesnt say certain things; mistral mdium in 2024 was leaked
+-RAND outlined 38 different attacks; they interviewed 30 ai lab speiclsits to aggregat ehtier insights and they cite academic sources in order to find attack info, attack methods, defesne methods, etc. 
+-level 1 and 2 attacks are easier to catch and we do catch these and repot onn them, 3 with persistent and slow interactive attackers are a little harder to catch
+-attack vectors: ways actors can get access to weights; thers sidff clases of attack: vulnerbalites to run mlaicious code for exmaple sending pop up for user to click that runs a code, 
+-when you run code which lets you acces someonthing on a network, and form there once its access folders it can send them to desired location; component sof cyber attack: getting into the network, lateral movements within the nwrork, protections on weihts like ecnryptions, etc; this is very common informaiont sseuciy attacks. ML infra is very insecure because the industry is rapidly advancing, gpu firmware is unaduitied, the software that people se for training and montioring has dependencies. 
+-differntial cryptanalysis is an attack on cryption systems where if you want to decrrpyt somethin -attack vectorside channel attacks: undermining defenses using communciaotn system sofr instance in encyrption you want to know encrypted dinfo by looking at inputs and see the outputs, someone realxied what about other thign slike temperature, time to encrypt, noise, etc. an found these ar einformation so for encryption operation of squaring is used a lot and electricity gtom this can break ecnryption(for cloud computing can LLMs look at a shared server for instance and use processing time and other metrics like that to infer things?); tempest form world war II is a side channel attack 
+-air gapped netowrks which ar eislated networks from other unsecured entowkrs so like the internet for example and writetapign are used to get access to data/networks; usb sticks are ways of communication with air gappe dnetowkrs. So malware is sjut installed through usb. 
+-model extraction is was interact with model like querying , and form there inferring what the weights are; one way is via distillation which learns to imitate performance of the model, and proper extraction: micsrofot has a tool calle dcounterfit that imlmenents attacks of model instruction “-stealing part of a production language model” from deepmind and openai stoe embedding injection layers form using open ai api
+-cyrptogrpahic has functions are built to make it hard to look at outputs and ifner inputs, but these are inverted and can ifner secret key; this has NOT been done with neural networks;. Has function has input and output, put in a string of text, produce string od 256 bits, goal is to see output, but cant know what was inputted and it rpersents input; if yu put diff inputs in it, you wont get he same output is the goal, so in practice its used for saving passwords so we save hash password. Neiral netowkr could be thought of as a hash function because we dont want ppl  to know weights so th weights are th ekey, the model pruced output people can see but we cant know inputs; we cant be overconfident because large data makes this hard we cant infer ten trrllion bits of info by seeing 10 billion bits of output
+-model extraction attack has it been done before?
+-model weight secuity cant be solved with isoalted action polciies so RADN has benchmarks for operation capacity category of five security levels; hardening authorized access is a recocmmentation for instance systme must have permission, montioring so no one can track weights without known, and prevent trivially copying and paste it easily. 
+-hardening interfaces make sure someone has some acces but not all: for example, we already all have acces to model weights, bubt we’re limite dby the interface so we only can ask apis to use weights for inference, so we need to do the same for all acces. Output rate limitations is another option so output extraction bits is limited through the interface as well. Another example is isolate network no USbs and its airgapped, so if you want to extract weights for mech interp research or soemthing, you can do it in this isolated network and itll stay there.
+-confidential compute: encrypt sensitive data in transit, rest, storage, and use being sent over unsecured network; in confincedneitla computing weights are encuyrpted in storage and decryption ey that cna decrypt weights are stored in trusted execution envionrment that has defesens and this environment only runs specific codes the weights accept, and decrypts them, so no one ever accesses decrypted weights. 
+-
+
+
+How to steal model weights:
+Stealing a naureal network allows me to reproduce a model someone else has either for compeitines and use the odel to generate attacks. I wan the model to have high accuracy so it does the tasks well, and fidelity so my model behaves the same as the other model. If i want to stal the odel and focus on accuracy i must use function apporpixmation but if i want fidelity i must use direct analysis. Neural network is deployed a black box and weights are laoded into the model. This deployment is a machine learning classifier, and if we learn our own function to approximate the remote funcitno on data distribution i can analzye properties of the math function and figure out what the parameters must be. I am allowed to make queries ot the model and i aske what the label is. Given inputs aka architecture of neural network snad final prediction, how can i solve for the weights? Can i extract parameters give query access ot neural networks. Given query acce si cannot extrat model weights nor cna you extract a funcianotlltyi eqauivlanet model by bheavior being the sam a the basis on whether thyre equivalent, but if the model is learned through stochastic gradient descent [crypto paper]. Florian tremor started model strlaig work in 2016. 
+
+
+Stealing machine learning models via prediction APIs
+Model reconstruction from model explanations
+Reverse engineering deep ReLU networks
+High accuracy and high fidelity extraction of neural networks
+Cryptoanalytic extraction of neural network models

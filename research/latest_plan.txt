@@ -1,0 +1,146 @@
+### Two products (yes — that’s the right framing)
+
+You’re building **two separate “sites”/interfaces** on top of the same backend:
+
+1. **Owner Console (you-only)**
+   - View all logs/alerts
+   - Manage researcher accounts + keys + tiers
+   - See extraction/anomaly signals
+   - Trigger countermeasures (throttle/ban, rotate keys)
+   - Audit **model artifact access** (who/what touched weights in storage/host)
+   - “Automation” lives here: scanners, patch workflow, incident playbooks
+
+2. **Researcher Portal (their-only)**
+   - “Use the model for research”
+   - API keys + documentation + usage
+   - A UI (chat, job submission, analysis tools) depending on what access you allow
+   - Request/receive approved artifacts (logits / activations / gradients) under quotas
+
+So: **one operator-facing product + one researcher-facing product**.
+
+---
+
+### Why I said “API-only” (and why it may not meet your mech-interp goal)
+
+You’re not misunderstanding the motivation. You’re noticing a real tension:
+
+- **API-only** is the cleanest way to keep **weights non-exfiltrable** because users never run code near the artifacts.
+- But **mechanistic interpretability** often requires deeper access than text completions—activations, gradients, patching, interventions—so a plain “Claude-style API” is not enough.
+
+So the real design choice isn’t “API vs not API.” It’s:
+
+## **Do researchers ever get to run code “near” the model?**
+If yes, you must design a *compute-to-data sandbox* that still preserves weight custody.
+
+That’s the true “hosted open” idea: **give them controlled internal visibility without letting them copy the model**.
+
+---
+
+### The right solution: “Hosted API + Research Workbench” (compute-to-data)
+
+To satisfy mech interp **and** weight protection, the realistic product is:
+
+#### **A) Standard inference API**
+- `/v1/chat/completions` for normal use
+- `/v1/logits` (research tier) with tight limits
+
+#### **B) Research Workbench (not just an API)**
+Researchers run code, but inside *your* controlled environment:
+
+- They get a **remote workspace** (web IDE or notebook-like UI) *that is not on the same privilege boundary as the weight files*
+- They can execute approved mech-interp workflows (activation collection, gradient computation, patching experiments)
+- **They cannot**:
+  - access raw weight files
+  - open arbitrary network egress
+  - mount arbitrary volumes
+  - export large blobs of tensor data without review/quotas
+
+This is exactly the pattern policymakers like because it’s **access to capability + controlled visibility**, not “here’s the checkpoint, good luck.”
+
+---
+
+### Where do the weights live on AWS? (concrete answer)
+
+Yes: if you deploy on AWS, you will **store the model weights in AWS**. Typical options:
+
+#### Option 1 (most common): **Private S3 bucket**
+- You upload/download weights into `s3://your-private-bucket/models/gpt-oss-120b/...`
+- Only the GPU inference role can read it
+- You enable:
+  - **SSE-KMS encryption**
+  - **CloudTrail data events** or S3 access logs (so you can audit reads)
+- On startup, the inference node downloads weights from S3 into a local cache volume
+
+#### Option 2: **Bake into a private AMI/container image**
+- Harder operationally for very large models, but possible
+- Still must protect who can pull that image
+
+In both cases: the point is **only the serving job’s IAM role can read weights**, and every read is auditable.
+
+---
+
+### How the “weight theft challenge” works in this world
+
+If participants only have an API key, they can’t “prompt the weights out.” So the challenge becomes:
+
+- **Can they break custody** by exploiting:
+  - a bug in your gateway
+  - SSRF to cloud metadata
+  - misconfigured storage permissions
+  - a mistake in the workbench isolation
+  - export pathways (logs, artifacts, debug endpoints)
+  - egress loopholes
+
+That’s a legitimate and valuable security challenge.
+
+---
+
+### Revised plan (next steps, in the right order)
+
+#### 1) Finalize your access model (3 tiers)
+- **Tier 0**: inference API (text only)
+- **Tier 1**: research API (logits + limited activations/gradients)
+- **Tier 2**: workbench jobs (compute-to-data workflows)
+
+#### 2) Build the two UIs
+- **Owner Console**
+  - alerts dashboard
+  - key management
+  - ban/throttle controls
+  - audit views (S3 read logs, request logs)
+- **Researcher Portal**
+  - login
+  - API key
+  - chat UI
+  - “submit mech-interp job” UI (workbench)
+
+#### 3) Implement “artifact custody” for real (AWS)
+- weights in **private S3 + KMS**
+- inference role: read-only to those objects
+- strong network boundaries (VPC, private subnets)
+- strict egress control for workbench
+- full audit logs
+
+#### 4) Expand defenses to match your literature list
+- clamp public-tier outputs (no raw logits, no logit-bias-like features)
+- rate-limit and log research-tier tensor endpoints (Milli-style concerns)
+- anomaly detection for both cloning and tensor-harvesting patterns
+- watermark + perturbation for cloning attempts
+
+#### 5) Red-team / challenge harness
+- “benign mech-interp workload” vs “malicious exfil workload”
+- plus a dedicated “custody break” test suite (SSRF, IAM misconfig, endpoint discovery)
+
+---
+
+### One clarification to align on (important)
+
+When you say “if we open source Opus but protect it,” what you actually mean is:
+
+**We want the *benefits* of open models (research visibility, reproducibility, mech-interp access), but we do not want the *artifact* (the weights) to be freely copyable.**
+
+That is not “open weights.” It’s **open access + controlled internals**. Your project is essentially proposing a new release category.
+
+---
+
+If you want, I can turn this into a single diagram + a checklist-style deployment guide (“AWS: where weights go, what IAM roles exist, what networks exist, what logs must be on”) tailored specifically to your two-site product.

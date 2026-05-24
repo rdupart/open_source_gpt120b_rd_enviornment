@@ -1,0 +1,25 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt boto3
+
+# Copy application code
+COPY config.py db.py defense_api.py ./
+COPY monitoring ./monitoring
+COPY perturbations ./perturbations
+
+# Create data directory for SQLite
+RUN mkdir -p /data
+
+EXPOSE 8000
+
+CMD ["uvicorn", "defense_api:app", "--host", "0.0.0.0", "--port", "8000"]

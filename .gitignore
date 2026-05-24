@@ -1,0 +1,40 @@
+# Model weights (118GB - too large for GitHub)
+gpt-oss-120b/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+.env.*
+*.key
+*.pem
+credentials*
+secrets*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / databases
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Results / cache
+results/
+.cache/

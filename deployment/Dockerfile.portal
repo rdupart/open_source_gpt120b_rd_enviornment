@@ -1,0 +1,34 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+RUN pip install --no-cache-dir \
+    flask \
+    pyjwt \
+    werkzeug \
+    sqlalchemy \
+    httpx
+
+# Copy application code
+COPY config.py db.py ./
+COPY monitoring ./monitoring
+COPY perturbations ./perturbations
+COPY portal ./portal
+
+WORKDIR /app/portal
+
+# Create data directory
+RUN mkdir -p /data
+
+EXPOSE 5000
+
+ENV PYTHONPATH=/app
+
+CMD ["python", "app.py"]

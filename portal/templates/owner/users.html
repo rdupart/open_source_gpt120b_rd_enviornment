@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar" style="background: #2d3748;">
+        <div class="nav-brand">🛡️ Owner Console</div>
+        <div class="nav-menu">
+            <a href="/owner/dashboard">Dashboard</a>
+            <a href="/owner/alerts">Alerts</a>
+            <a href="/owner/users" class="active">Users</a>
+            <a href="/owner/audit">Audit Log</a>
+            <a href="/owner/custody">Custody</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>User Management</h1>
+        <p class="subtitle">Manage researcher accounts and permissions</p>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Created</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.created }}</td>
+                    <td>
+                        <span class="status {% if user.active %}active{% else %}inactive{% endif %}">
+                            {{ 'Active' if user.active else 'Inactive' }}
+                        </span>
+                    </td>
+                    <td>
+                        <button onclick="banUser('{{ user.username }}')" class="btn-danger">Ban User</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <style>
+        .data-table { width: 100%; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .data-table thead { background: #f7fafc; }
+        .data-table th { padding: 16px; text-align: left; font-weight: 600; color: #2d3748; border-bottom: 2px solid #e2e8f0; }
+        .data-table td { padding: 16px; border-bottom: 1px solid #e2e8f0; }
+        .data-table tbody tr:hover { background: #f7fafc; }
+        .status { padding: 4px 12px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+        .status.active { background: #c6f6d5; color: #22543d; }
+        .status.inactive { background: #fed7d7; color: #742a2a; }
+        .btn-danger { padding: 8px 16px; background: #f56565; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-danger:hover { background: #e53e3e; }
+    </style>
+    
+    <script>
+        async function banUser(username) {
+            if (!confirm(`Ban user ${username} and all their API keys?`)) return;
+            await fetch(`/owner/users/${username}/ban`, {method: 'POST'});
+            alert('User banned');
+            location.reload();
+        }
+    </script>
+</body>
+</html>

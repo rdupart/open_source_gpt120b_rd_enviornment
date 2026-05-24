@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Interface</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🔬 Research Portal</div>
+        <div class="nav-menu">
+            <a href="/researcher/dashboard">Dashboard</a>
+            <a href="/researcher/keys">API Keys</a>
+            <a href="/researcher/chat" class="active">Chat</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>Chat with GPT-OSS-120B</h1>
+        
+        <div class="chat-container">
+            <div id="messages" class="messages"></div>
+            
+            <div class="input-container">
+                <input type="text" id="apiKeyInput" placeholder="Paste your API key here (sk-research-...)" style="margin-bottom: 12px; width: 100%; padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px;">
+                <textarea id="messageInput" placeholder="Type your message..." rows="3"></textarea>
+                <button id="sendBtn" class="btn">Send Message</button>
+            </div>
+        </div>
+    </div>
+    
+    <style>
+        .chat-container { max-width: 900px; margin: 0 auto; }
+        .messages { background: white; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; min-height: 400px; max-height: 500px; overflow-y: auto; margin-bottom: 20px; }
+        .message { margin-bottom: 16px; padding: 12px; border-radius: 8px; }
+        .message.user { background: #667eea; color: white; text-align: right; margin-left: 20%; }
+        .message.assistant { background: #f7fafc; color: #2d3748; margin-right: 20%; }
+        .input-container { background: white; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+        #messageInput { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px; font-family: inherit; resize: vertical; margin-bottom: 12px; }
+        #messageInput:focus { outline: none; border-color: #667eea; }
+        .btn { width: 100%; }
+    </style>
+    
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        
+        let apiKey = '';
+        
+        apiKeyInput.addEventListener('change', (e) => {
+            apiKey = e.target.value.trim();
+        });
+        
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            if (!apiKey) {
+                alert('Please enter your API key first');
+                return;
+            }
+            
+            messagesDiv.innerHTML += `<div class="message user">${message}</div>`;
+            messageInput.value = '';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending...';
+            
+            try {
+                const res = await fetch('http://localhost:8000/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'openai/gpt-oss-120b',
+                        messages: [{role: 'user', content: message}],
+                        max_tokens: 512
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    const reply = data.choices[0].message.content;
+                    messagesDiv.innerHTML += `<div class="message assistant">${reply}</div>`;
+                } else {
+                    messagesDiv.innerHTML += `<div class="message assistant" style="background: #fed7d7; color: #742a2a;">Error: ${data.detail || 'Request failed'}</div>`;
+                }
+            } catch (err) {
+                messagesDiv.innerHTML += `<div class="message assistant" style="background: #fed7d7; color: #742a2a;">Network error: ${err.message}</div>`;
+            }
+            
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send Message';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>

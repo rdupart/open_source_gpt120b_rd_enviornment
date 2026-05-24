@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  defense-api:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.defense
+    ports:
+      - "8000:8000"
+    environment:
+      - VLLM_URL=http://GPU-PRIVATE-IP:8001
+      - MOCK_MODE=false
+      - DB_PATH=sqlite:////data/defense.db
+      - RESEARCH_BACKEND_ENABLED=false
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    networks:
+      - sandbox-net
+
+  portal:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.portal
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_SECRET=${FLASK_SECRET:-changeme-generate-a-real-secret}
+      - JWT_SECRET=${JWT_SECRET:-changeme-generate-a-real-jwt-secret}
+      - OWNER_PASSWORD=${OWNER_PASSWORD:-changeme123}
+      - DB_PATH=sqlite:////data/defense.db
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    depends_on:
+      - defense-api
+    networks:
+      - sandbox-net
+
+networks:
+  sandbox-net:
+    driver: bridge
+
+volumes:
+  data:

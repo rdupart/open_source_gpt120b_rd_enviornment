@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Researcher Dashboard</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🔬 Research Portal</div>
+        <div class="nav-menu">
+            <a href="/researcher/dashboard" class="active">Dashboard</a>
+            <a href="/researcher/keys">API Keys</a>
+            <a href="/researcher/chat">Chat</a>
+            <a href="/logout">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <h1>Welcome, {{ username }}!</h1>
+        <p class="subtitle">Your secure research environment for GPT-OSS-120B</p>
+        
+        <div class="grid">
+            <div class="card">
+                <div class="card-icon">🔑</div>
+                <h3>API Keys</h3>
+                <p>Manage your research API keys and access tiers</p>
+                <a href="/researcher/keys" class="btn">Manage Keys →</a>
+            </div>
+            
+            <div class="card">
+                <div class="card-icon">💬</div>
+                <h3>Chat Interface</h3>
+                <p>Interactive chat with GPT-OSS-120B</p>
+                <a href="/researcher/chat" class="btn">Start Chat →</a>
+            </div>
+            
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <h3>Usage & Stats</h3>
+                <p>View your query history and analysis</p>
+                <a href="#" id="loadUsage" class="btn">View Stats →</a>
+            </div>
+            
+            <div class="card">
+                <div class="card-icon">📖</div>
+                <h3>Documentation</h3>
+                <p>API reference and research guidelines</p>
+                <a href="#" class="btn">Read Docs →</a>
+            </div>
+        </div>
+        
+        <div id="usagePanel" style="display:none; margin-top: 32px;">
+            <h2>Your Usage</h2>
+            <div id="usageData"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('loadUsage').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/researcher/usage');
+            const data = await res.json();
+            
+            document.getElementById('usagePanel').style.display = 'block';
+            document.getElementById('usageData').innerHTML = `
+                <p><strong>Total queries:</strong> ${data.total_queries}</p>
+                <p><strong>Average score:</strong> ${data.avg_score.toFixed(3)}</p>
+                <h3 style="margin-top: 20px;">Recent Activity</h3>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                    <tr style="background: #f7fafc;">
+                        <th style="padding: 8px; text-align: left;">Time</th>
+                        <th style="padding: 8px; text-align: left;">Endpoint</th>
+                        <th style="padding: 8px; text-align: left;">Score</th>
+                        <th style="padding: 8px; text-align: left;">Action</th>
+                    </tr>
+                    ${data.recent.map(r => `
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 8px;">${r.ts}</td>
+                            <td style="padding: 8px;">${r.endpoint}</td>
+                            <td style="padding: 8px;">${r.score.toFixed(3)}</td>
+                            <td style="padding: 8px;">${r.action}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            `;
+        });
+    </script>
+</body>
+</html>
